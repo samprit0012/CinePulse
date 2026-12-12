@@ -8,6 +8,7 @@ const state = {
     plan: null,
     filter: "All",
     currentMovie: null,
+    currentPlayerType: "video",
     featuredMovie: null,
     csrfToken: "",
     previewRemaining: -1,
@@ -27,6 +28,7 @@ const elements = {
     subscriptionModal: document.getElementById("subscription-modal"),
     detailsModal: document.getElementById("details-modal"),
     video: document.getElementById("video-player"),
+    youtubePlayer: document.getElementById("youtube-player"),
     videoStatus: document.getElementById("video-status"),
     toast: document.getElementById("toast")
 };
@@ -360,8 +362,9 @@ function openDetails(movie) {
     }
     document.getElementById("details-title").textContent = movie.title;
     document.getElementById("details-kicker").textContent = `${movie.genre.toUpperCase()} · CINEPULSE COLLECTION`;
+    const rating = Number(movie.rating);
     document.getElementById("details-meta").textContent =
-        `${movie.releaseYear}  ·  ${formatDuration(movie.durationSeconds)}  ·  ★ ${Number(movie.rating).toFixed(1)}`;
+        `${movie.releaseYear}  ·  ${formatDuration(movie.durationSeconds)}  ·  ${rating > 0 ? `★ ${rating.toFixed(1)}` : "Unrated"}`;
     document.getElementById("details-description").textContent = movie.synopsis;
     document.getElementById("details-access").textContent = movie.premium
         ? "Premium title · 15-minute free preview per account"
@@ -386,6 +389,7 @@ async function openPlayer(movie) {
     try {
         const access = await api(`/api/playback/${encodeURIComponent(movie.id)}/start`, { method: "POST" });
         state.currentMovie = movie;
+        state.currentPlayerType = access.playerType || "video";
         state.previewRemaining = access.remainingSeconds;
         state.paywallActive = false;
         document.getElementById("player-title").textContent = movie.title;
@@ -397,6 +401,19 @@ async function openPlayer(movie) {
         elements.videoStatus.classList.remove("is-hidden");
         elements.playerModal.hidden = false;
         document.body.classList.add("modal-open");
+        if (state.currentPlayerType === "youtube") {
+            elements.video.pause();
+            elements.video.removeAttribute("src");
+            elements.video.load();
+            elements.video.hidden = true;
+            elements.youtubePlayer.hidden = false;
+            elements.youtubePlayer.src = access.streamUrl;
+            elements.videoStatus.classList.add("is-hidden");
+            return;
+        }
+        elements.youtubePlayer.removeAttribute("src");
+        elements.youtubePlayer.hidden = true;
+        elements.video.hidden = false;
         elements.video.src = access.streamUrl;
         elements.video.load();
         if (access.remainingSeconds >= 0) {
@@ -485,8 +502,12 @@ function stopPlayer() {
     elements.video.pause();
     elements.video.removeAttribute("src");
     elements.video.load();
+    elements.youtubePlayer.removeAttribute("src");
+    elements.youtubePlayer.hidden = true;
+    elements.video.hidden = false;
     elements.playerModal.hidden = true;
     state.currentMovie = null;
+    state.currentPlayerType = "video";
     state.previewRemaining = -1;
     state.paywallActive = false;
     updateModalBodyState();
@@ -911,11 +932,12 @@ elements.video.addEventListener("canplay", () => {
     if (!elements.video.paused) elements.videoStatus.classList.add("is-hidden");
 });
 elements.video.addEventListener("error", () => {
-    if (state.currentMovie) {
-        elements.videoStatus.textContent = "The video host could not load this title. Check the connection or contact the administrator.";
+    if (state.currentMovie && !elements.video.hidden) {
+        elements.videoStatus.textContent = "This video could not be played. Try again, or contact the administrator if it continues.";
         elements.videoStatus.classList.remove("is-hidden");
     }
 });
+elements.youtubePlayer.addEventListener("load", () => elements.videoStatus.classList.add("is-hidden"));
 elements.video.addEventListener("pause", () => {
     if (state.currentMovie && state.previewRemaining >= 0) sendHeartbeat();
 });

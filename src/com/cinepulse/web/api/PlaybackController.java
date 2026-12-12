@@ -5,8 +5,11 @@ import com.cinepulse.web.domain.Account;
 import com.cinepulse.web.domain.Movie;
 import com.cinepulse.web.service.MovieService;
 import com.cinepulse.web.service.PlaybackService;
+import com.cinepulse.web.service.VideoSource;
 import jakarta.servlet.http.HttpServletRequest;
 import java.io.InputStream;
+import java.io.IOException;
+import java.net.InetAddress;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -32,6 +35,7 @@ import org.springframework.web.servlet.mvc.method.annotation.StreamingResponseBo
 @RestController
 @RequestMapping("/api")
 public class PlaybackController {
+    private static final int MAX_STREAM_REDIRECTS = 5;
     private final MovieService movieService;
     private final PlaybackService playbackService;
     private final HttpClient httpClient = HttpClient.newBuilder()
@@ -71,33 +75,20 @@ public class PlaybackController {
             HttpServletRequest servletRequest) throws Exception {
         Account account = AuthController.accountFor(authentication);
         Movie movie = movieService.findActiveMovie(movieId);
+        if (VideoSource.youtubeVideoId(movie.getStreamUrl()) != null) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST, "YouTube titles must be played through the embedded player.");
+        }
         playbackService.ensureStreamAllowed(account, movie);
 
-        HttpRequest.Builder request = HttpRequest.newBuilder(URI.create(movie.getStreamUrl()))
-                .timeout(Duration.ofSeconds(45))
-                .header("Accept", servletRequest.getHeader(HttpHeaders.ACCEPT) == null
-                        ? "*/*" : servletRequest.getHeader(HttpHeaders.ACCEPT))
-                .GET();
-        if (range != null) {
-            request.header(HttpHeaders.RANGE, range);
-        }
-        if (ifRange != null) {
-            request.header("If-Range", ifRange);
-        }
-
-        HttpResponse<InputStream> upstream;
-        try {
-            upstream = httpClient.send(request.build(), HttpResponse.BodyHandlers.ofInputStream());
-        } catch (InterruptedException exception) {
-            Thread.currentThread().interrupt();
-            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "The video host interrupted the stream request.");
-        } catch (Exception exception) {
-            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "The video host could not be reached.");
-        }
+        String accept = servletRequest.getHeader(HttpHeaders.ACCEPT) == null
+                ? "*/*" : servletRequest.getHeader(HttpHeaders.ACCEPT);
+        HttpResponse<InputStream> upstream = requestStream(
+                URI.create(movie.getStreamUrl()), accept, range, ifRange);
 
         int status = upstream.statusCode();
         if (status < 200 || status >= 300) {
-            upstream.body().close();
+            closeUpstream(upstream.body());
             throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "The video host rejected the stream request.");
         }
 
@@ -117,6 +108,83 @@ public class PlaybackController {
             }
         };
         return ResponseEntity.status(status).headers(headers).body(body);
+    }
+
+    private HttpResponse<InputStream> requestStream(URI uri, String accept, String range, String ifRange) {
+        URI currentUri = uri;
+        for (int redirectCount = 0; ; redirectCount++) {
+            validatePublicHttpsUri(currentUri);
+            HttpRequest.Builder request = HttpRequest.newBuilder(currentUri)
+                    .timeout(Duration.ofSeconds(45))
+                    .header("Accept", accept)
+                    .GET();
+            if (range != null) {
+                request.header(HttpHeaders.RANGE, range);
+            }
+            if (ifRange != null) {
+                request.header("If-Range", ifRange);
+            }
+
+            HttpResponse<InputStream> response;
+            try {
+                response = httpClient.send(request.build(), HttpResponse.BodyHandlers.ofInputStream());
+            } catch (InterruptedException exception) {
+                Thread.currentThread().interrupt();
+                throw new ResponseStatusException(
+                        HttpStatus.BAD_GATEWAY, "The video host interrupted the stream request.");
+            } catch (IOException exception) {
+                throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "The video host could not be reached.");
+            }
+
+            if (!isRedirect(response.statusCode())) {
+                return response;
+            }
+            closeUpstream(response.body());
+            if (redirectCount >= MAX_STREAM_REDIRECTS) {
+                throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "The video host redirected too many times.");
+            }
+
+            String location = response.headers().firstValue(HttpHeaders.LOCATION)
+                    .orElseThrow(() -> new ResponseStatusException(
+                            HttpStatus.BAD_GATEWAY, "The video host returned an invalid redirect."));
+            try {
+                currentUri = currentUri.resolve(location);
+            } catch (IllegalArgumentException exception) {
+                throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "The video host returned an invalid redirect.");
+            }
+        }
+    }
+
+    private static boolean isRedirect(int status) {
+        return status == 301 || status == 302 || status == 303 || status == 307 || status == 308;
+    }
+
+    private static void validatePublicHttpsUri(URI uri) {
+        if (!"https".equalsIgnoreCase(uri.getScheme()) || uri.getHost() == null || uri.getUserInfo() != null) {
+            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "The video host redirected to an invalid URL.");
+        }
+        try {
+            for (InetAddress address : InetAddress.getAllByName(uri.getHost())) {
+                if (address.isAnyLocalAddress() || address.isLoopbackAddress()
+                        || address.isLinkLocalAddress() || address.isSiteLocalAddress()
+                        || address.isMulticastAddress()) {
+                    throw new ResponseStatusException(
+                            HttpStatus.BAD_GATEWAY, "The video host redirected to a private network address.");
+                }
+            }
+        } catch (ResponseStatusException exception) {
+            throw exception;
+        } catch (Exception exception) {
+            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "The video host could not be resolved.");
+        }
+    }
+
+    private static void closeUpstream(InputStream input) {
+        try {
+            input.close();
+        } catch (IOException exception) {
+            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "The video host stream could not be closed.");
+        }
     }
 
     private static void copyHeader(HttpResponse<?> response, HttpHeaders headers, String name) {

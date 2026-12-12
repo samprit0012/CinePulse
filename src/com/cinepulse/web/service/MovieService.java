@@ -53,7 +53,7 @@ public class MovieService {
 
     @Transactional
     public AdminMovieView create(MovieRequest request) {
-        validateStreamUrl(request.streamUrl());
+        validateStreamUrl(request.streamUrl(), request.premium());
         Movie movie = new Movie(
                 request.title().trim(),
                 request.genre().trim(),
@@ -75,7 +75,7 @@ public class MovieService {
 
     @Transactional
     public AdminMovieView update(String id, MovieRequest request) {
-        validateStreamUrl(request.streamUrl());
+        validateStreamUrl(request.streamUrl(), request.premium());
         Movie movie = findMovie(id);
         movie.update(
                 request.title().trim(),
@@ -111,7 +111,17 @@ public class MovieService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Movie not found."));
     }
 
-    private static void validateStreamUrl(String streamUrl) {
+    private static void validateStreamUrl(String streamUrl, boolean premium) {
+        if (VideoSource.isYouTubeHost(streamUrl)) {
+            if (VideoSource.youtubeVideoId(streamUrl) == null) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "A valid YouTube video URL is required.");
+            }
+            if (premium) {
+                throw new ResponseStatusException(
+                        HttpStatus.BAD_REQUEST, "YouTube videos can only be used for free titles.");
+            }
+            return;
+        }
         validatePublicHttpsUrl(streamUrl, "stream");
     }
 

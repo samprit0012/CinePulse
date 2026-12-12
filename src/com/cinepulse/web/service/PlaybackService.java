@@ -27,6 +27,19 @@ public class PlaybackService {
 
     @Transactional
     public Map<String, Object> start(Account account, Movie movie) {
+        String youtubeVideoId = VideoSource.youtubeVideoId(movie.getStreamUrl());
+        if (youtubeVideoId != null) {
+            if (movie.isPremium()) {
+                throw new ResponseStatusException(
+                        HttpStatus.BAD_REQUEST, "YouTube videos can only be used for free titles.");
+            }
+            return Map.of(
+                    "streamUrl", "https://www.youtube-nocookie.com/embed/" + youtubeVideoId + "?autoplay=1&rel=0",
+                    "playerType", "youtube",
+                    "premium", false,
+                    "allowed", true,
+                    "remainingSeconds", -1);
+        }
         if (movie.isPremium() && !account.hasActiveSubscription()) {
             PlaybackProgress progress = progressRepository
                     .findByAccountIdAndMovieId(account.getId(), movie.getId())
@@ -38,12 +51,14 @@ public class PlaybackService {
             progressRepository.save(progress);
             return Map.of(
                     "streamUrl", "/api/movies/" + movie.getId() + "/stream",
+                    "playerType", "video",
                     "premium", true,
                     "allowed", true,
                     "remainingSeconds", previewSeconds - progress.getWatchedSeconds());
         }
         return Map.of(
                 "streamUrl", "/api/movies/" + movie.getId() + "/stream",
+                "playerType", "video",
                 "premium", movie.isPremium(),
                 "allowed", true,
                 "remainingSeconds", -1);
