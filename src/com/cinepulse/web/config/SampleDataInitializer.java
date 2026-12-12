@@ -62,10 +62,7 @@ public class SampleDataInitializer implements ApplicationRunner {
     }
 
     private void seedMovies() {
-        if (movies.count() != 0) {
-            return;
-        }
-        movies.saveAll(List.of(
+        List<Movie> starterMovies = List.of(
                 new Movie(
                         "Big Buck Bunny",
                         "Animation",
@@ -92,7 +89,68 @@ public class SampleDataInitializer implements ApplicationRunner {
                         658,
                         7.2,
                         "https://download.blender.org/ED/elephantsdream-480-h264-st-aac.mov",
-                        true)));
-        LOGGER.info("Seeded the open-movie sample catalog.");
+                        true),
+                new Movie(
+                        "A Trip to the Moon",
+                        "Sci-Fi",
+                        "Georges Melies' pioneering silent fantasy sends astronomers on an imaginative voyage. This freely shared copy is CC BY 3.0. Source: https://archive.org/details/ATripToTheMoon20Fps",
+                        1902,
+                        678,
+                        0.0,
+                        "https://archive.org/download/ATripToTheMoon20Fps/TripToTheMoon20Fps.mp4",
+                        "https://archive.org/services/img/ATripToTheMoon20Fps",
+                        null,
+                        false),
+                new Movie(
+                        "The Fall of the House of Usher",
+                        "Horror",
+                        "A striking silent adaptation of Edgar Allan Poe's tale of a decaying family and its mansion. Shared under CC BY 3.0. Source: https://archive.org/details/TheFallOfTheHouseOfUsher1928",
+                        1928,
+                        770,
+                        0.0,
+                        "https://archive.org/download/TheFallOfTheHouseOfUsher1928/The-Fall-of-the-House-of-Usher.mp4",
+                        "https://archive.org/services/img/TheFallOfTheHouseOfUsher1928",
+                        null,
+                        false),
+                new Movie(
+                        "The Balloonatic",
+                        "Comedy",
+                        "Buster Keaton finds himself in an increasingly chaotic adventure involving an air balloon. Shared under CC BY 3.0. Source: https://archive.org/details/TheBalloonatic_697",
+                        1923,
+                        1318,
+                        0.0,
+                        "https://archive.org/download/TheBalloonatic_697/balloonatic.mp4",
+                        "https://archive.org/services/img/TheBalloonatic_697",
+                        null,
+                        false),
+                new Movie(
+                        "The Nut",
+                        "Comedy",
+                        "Douglas Fairbanks stars as an eccentric inventor trying to win over investors and help children in his neighborhood. Shared under CC BY 3.0. Source: https://archive.org/details/The_Nut",
+                        1921,
+                        4468,
+                        0.0,
+                        "https://archive.org/download/The_Nut/The_Nut_512kb.mp4",
+                        "https://archive.org/services/img/The_Nut",
+                        null,
+                        false),
+                new Movie(
+                        "His Picture in the Papers",
+                        "Comedy",
+                        "Douglas Fairbanks plays a young man chasing fame, headlines, and a locomotive-bound adventure. Shared under CC BY 3.0. Source: https://archive.org/details/His_Picture_in_the_Papers",
+                        1916,
+                        3717,
+                        0.0,
+                        "https://archive.org/download/His_Picture_in_the_Papers/His_Picture_in_the_Papers_512kb.mp4",
+                        "https://archive.org/services/img/His_Picture_in_the_Papers",
+                        null,
+                        false));
+        List<Movie> missingMovies = starterMovies.stream()
+                .filter(movie -> !movies.existsByTitleIgnoreCase(movie.getTitle()))
+                .toList();
+        if (!missingMovies.isEmpty()) {
+            movies.saveAll(missingMovies);
+            LOGGER.info("Added {} missing open-movie samples to the catalog.", missingMovies.size());
+        }
     }
 }

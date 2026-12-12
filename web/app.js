@@ -200,6 +200,7 @@ function renderFilters() {
 function cardMarkup(movie) {
     const art = artClass(movie);
     const access = movie.premium ? "15 min free preview" : "Free";
+    const rating = Number(movie.rating);
     return `
         <article class="movie-card">
             ${movie.premium ? '<span class="premium-ribbon">PREMIUM</span>' : ""}
@@ -215,7 +216,7 @@ function cardMarkup(movie) {
                     <h3 class="card-title">${escapeHtml(movie.title)}</h3>
                     <button class="favorite-button${movie.favorite ? " saved" : ""}" type="button" data-action="favorite" data-id="${escapeHtml(movie.id)}" aria-label="${movie.favorite ? "Remove from" : "Add to"} favorites" aria-pressed="${movie.favorite}">${movie.favorite ? "♥" : "♡"}</button>
                 </div>
-                <p class="card-meta"><span>${movie.releaseYear}</span><span>·</span><span>${formatDuration(movie.durationSeconds)}</span><span>·</span><span class="card-rating">★ ${Number(movie.rating).toFixed(1)}</span></p>
+                <p class="card-meta"><span>${movie.releaseYear}</span><span>·</span><span>${formatDuration(movie.durationSeconds)}</span><span>·</span><span class="card-rating">${rating > 0 ? `★ ${rating.toFixed(1)}` : "Unrated"}</span></p>
                 <p class="card-license"><span class="movie-access${movie.premium ? " premium" : ""}">${access}</span><button class="details-link" type="button" data-action="details" data-id="${escapeHtml(movie.id)}">Details</button></p>
             </div>
         </article>`;
@@ -304,7 +305,7 @@ function renderFeatured() {
         ? "15 minutes free on this title · Subscription continues the story"
         : "Included for all CinePulse viewers";
     meta.innerHTML = `
-        <span class="rating-chip">★ ${Number(movie.rating).toFixed(1)}</span>
+        <span class="rating-chip">${Number(movie.rating) > 0 ? `★ ${Number(movie.rating).toFixed(1)}` : "Unrated"}</span>
         <span>${movie.releaseYear}</span>
         <span>${formatDuration(movie.durationSeconds)}</span>
         <span class="quality-chip">${movie.premium ? "PREMIUM" : "FREE"}</span>

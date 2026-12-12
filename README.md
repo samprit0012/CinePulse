@@ -148,7 +148,7 @@ Keep the secret private and never commit it. The server creates payment orders a
 
 ## Sample movies and production limitations
 
-The sample catalog uses public demonstration videos. They are short, so they do not demonstrate the entire 15-minute preview. Add a longer HTTPS stream through Admin studio to test the preview limit, and only use media you have permission to stream.
+The starter catalog includes open Blender Foundation films and CC BY 3.0 archival films from Internet Archive, with source links in their descriptions. Missing starter titles are added on startup without overwriting titles already in the database. Some are silent-era shorts; add longer HTTPS streams through Admin studio to test the 15-minute preview, and only use media you have permission to stream.
 
 This project is a local starter app, not production DRM or piracy protection. A commercial streaming service also needs licensed content, a hardened deployment, a managed streaming/CDN and DRM solution, payment-webhook reconciliation, monitoring, backups, and privacy/legal review.
 
