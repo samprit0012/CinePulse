@@ -119,8 +119,9 @@ Do not add a payment method if you want to avoid accidental charges. Render may 
 
 - Viewers can register, browse and search the catalog, save favorites, and play available titles.
 - Admins sign in on the same page. Registration only creates viewer accounts. The first admin is bootstrapped from the two `CINEPULSE_ADMIN_*` environment variables above.
-- Admin studio shows account and catalog totals, lets admins enable or disable viewer accounts, and add, edit, hide, or remove movies.
+- Admin studio shows account and catalog totals, lets admins enable or disable viewer accounts, and add, edit, hide, or remove movies. Add optional HTTPS poster and backdrop image URLs for each title.
 - Premium movies allow a 15-minute free preview per account and movie. Continuing requires an active subscription.
+- Use only video streams, posters, and backdrops you have permission to publish and stream. Latest-release shelves sort by release year.
 - The default price is ₹199 for 30 days. To change it, set `CINEPULSE_SUBSCRIPTION_PRICE_PAISE` before starting; for example, `29900` means ₹299.
 
 ## Razorpay payments (optional)

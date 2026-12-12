@@ -35,6 +35,12 @@ public class Movie {
     @Column(nullable = false, length = 2048)
     private String streamUrl;
 
+    @Column(length = 2048)
+    private String posterUrl;
+
+    @Column(length = 2048)
+    private String backdropUrl;
+
     @Column(nullable = false)
     private boolean premium;
 
@@ -46,6 +52,12 @@ public class Movie {
 
     public Movie(String title, String genre, String synopsis, int releaseYear,
             int durationSeconds, double rating, String streamUrl, boolean premium) {
+        this(title, genre, synopsis, releaseYear, durationSeconds, rating, streamUrl, null, null, premium);
+    }
+
+    public Movie(String title, String genre, String synopsis, int releaseYear,
+            int durationSeconds, double rating, String streamUrl, String posterUrl,
+            String backdropUrl, boolean premium) {
         this.title = title;
         this.genre = genre;
         this.synopsis = synopsis;
@@ -53,6 +65,8 @@ public class Movie {
         this.durationSeconds = durationSeconds;
         this.rating = rating;
         this.streamUrl = streamUrl;
+        this.posterUrl = posterUrl;
+        this.backdropUrl = backdropUrl;
         this.premium = premium;
         this.active = true;
     }
@@ -72,11 +86,14 @@ public class Movie {
     public int getDurationSeconds() { return durationSeconds; }
     public double getRating() { return rating; }
     public String getStreamUrl() { return streamUrl; }
+    public String getPosterUrl() { return posterUrl; }
+    public String getBackdropUrl() { return backdropUrl; }
     public boolean isPremium() { return premium; }
     public boolean isActive() { return active; }
 
     public void update(String title, String genre, String synopsis, int releaseYear,
-            int durationSeconds, double rating, String streamUrl, boolean premium, boolean active) {
+            int durationSeconds, double rating, String streamUrl, String posterUrl,
+            String backdropUrl, boolean premium, boolean active) {
         this.title = title;
         this.genre = genre;
         this.synopsis = synopsis;
@@ -84,6 +101,8 @@ public class Movie {
         this.durationSeconds = durationSeconds;
         this.rating = rating;
         this.streamUrl = streamUrl;
+        this.posterUrl = posterUrl;
+        this.backdropUrl = backdropUrl;
         this.premium = premium;
         this.active = active;
     }

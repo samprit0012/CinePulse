@@ -62,10 +62,13 @@ public class MovieService {
                 request.durationSeconds(),
                 request.rating(),
                 request.streamUrl().trim(),
+                normalizeArtworkUrl(request.posterUrl()),
+                normalizeArtworkUrl(request.backdropUrl()),
                 request.premium());
         movie.update(
                 movie.getTitle(), movie.getGenre(), movie.getSynopsis(), movie.getReleaseYear(),
                 movie.getDurationSeconds(), movie.getRating(), movie.getStreamUrl(),
+                movie.getPosterUrl(), movie.getBackdropUrl(),
                 movie.isPremium(), request.active());
         return toAdminView(movies.save(movie), 0);
     }
@@ -82,6 +85,8 @@ public class MovieService {
                 request.durationSeconds(),
                 request.rating(),
                 request.streamUrl().trim(),
+                normalizeArtworkUrl(request.posterUrl()),
+                normalizeArtworkUrl(request.backdropUrl()),
                 request.premium(),
                 request.active());
         return toAdminView(movie, favorites.countByMovieId(id));
@@ -107,27 +112,43 @@ public class MovieService {
     }
 
     private static void validateStreamUrl(String streamUrl) {
+        validatePublicHttpsUrl(streamUrl, "stream");
+    }
+
+    private static String normalizeArtworkUrl(String value) {
+        if (value == null || value.isBlank()) {
+            return null;
+        }
+        String normalized = value.trim();
+        validatePublicHttpsUrl(normalized, "artwork");
+        return normalized;
+    }
+
+    private static void validatePublicHttpsUrl(String url, String resourceName) {
         URI uri;
         try {
-            uri = URI.create(streamUrl.trim());
+            uri = URI.create(url.trim());
         } catch (IllegalArgumentException exception) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Stream URL is invalid.");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, resourceName + " URL is invalid.");
         }
         if (!"https".equalsIgnoreCase(uri.getScheme()) || uri.getHost() == null) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Only public HTTPS stream URLs are allowed.");
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST, "Only public HTTPS " + resourceName + " URLs are allowed.");
         }
         try {
             for (InetAddress address : InetAddress.getAllByName(uri.getHost())) {
                 if (address.isAnyLocalAddress() || address.isLoopbackAddress()
                         || address.isLinkLocalAddress() || address.isSiteLocalAddress()
                         || address.isMulticastAddress()) {
-                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Private network stream URLs are not allowed.");
+                    throw new ResponseStatusException(
+                            HttpStatus.BAD_REQUEST, "Private network " + resourceName + " URLs are not allowed.");
                 }
             }
         } catch (ResponseStatusException exception) {
             throw exception;
         } catch (Exception exception) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Stream host could not be resolved.");
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST, resourceName + " host could not be resolved.");
         }
     }
 
@@ -140,6 +161,8 @@ public class MovieService {
                 movie.getReleaseYear(),
                 movie.getDurationSeconds(),
                 movie.getRating(),
+                movie.getPosterUrl(),
+                movie.getBackdropUrl(),
                 movie.isPremium(),
                 favorite);
     }
@@ -154,6 +177,8 @@ public class MovieService {
                 movie.getDurationSeconds(),
                 movie.getRating(),
                 movie.getStreamUrl(),
+                movie.getPosterUrl(),
+                movie.getBackdropUrl(),
                 movie.isPremium(),
                 movie.isActive(),
                 favoriteCount);

@@ -42,6 +42,8 @@ public final class ApiDtos {
             @Min(1) @Max(86400) int durationSeconds,
             @DecimalMin("0.0") @DecimalMax("10.0") double rating,
             @NotBlank @Size(max = 2048) @Size(min = 9) String streamUrl,
+            @Size(max = 2048) String posterUrl,
+            @Size(max = 2048) String backdropUrl,
             boolean premium,
             boolean active) {
     }
@@ -54,6 +56,8 @@ public final class ApiDtos {
             int releaseYear,
             int durationSeconds,
             double rating,
+            String posterUrl,
+            String backdropUrl,
             boolean premium,
             boolean favorite) {
     }
@@ -67,6 +71,8 @@ public final class ApiDtos {
             int durationSeconds,
             double rating,
             String streamUrl,
+            String posterUrl,
+            String backdropUrl,
             boolean premium,
             boolean active,
             long favoriteCount) {

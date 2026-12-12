@@ -83,6 +83,7 @@
             <section id="discover-view">
                 <section class="hero" aria-labelledby="featured-title">
                     <div class="hero-art" aria-hidden="true">
+                        <img class="hero-backdrop" id="featured-backdrop" alt="" hidden>
                         <div class="hero-orbit orbit-one"></div>
                         <div class="hero-orbit orbit-two"></div>
                         <div class="hero-sun"></div>
@@ -103,16 +104,33 @@
                     </div>
                     <div class="hero-side-note" aria-hidden="true"><span>01</span><i></i> OPEN STORIES, BIG FEELINGS</div>
                 </section>
+                <section class="shelf-section" id="latest-shelf" aria-labelledby="latest-heading">
+                    <div class="shelf-heading"><div><p class="eyebrow section-eyebrow">JUST ADDED TO THE LINEUP</p><h2 id="latest-heading">Latest releases</h2></div><p class="section-note">Newest release years first</p></div>
+                    <div class="shelf-grid" id="latest-grid" aria-live="polite"></div>
+                    <p class="shelf-empty" id="latest-empty" hidden>No releases to show yet.</p>
+                </section>
+                <section class="shelf-section" id="free-shelf" aria-labelledby="free-heading">
+                    <div class="shelf-heading"><div><p class="eyebrow section-eyebrow">INCLUDED WITH YOUR ACCOUNT</p><h2 id="free-heading">Free to watch</h2></div><p class="section-note">Enjoy the full film</p></div>
+                    <div class="shelf-grid" id="free-grid" aria-live="polite"></div>
+                    <p class="shelf-empty" id="free-empty" hidden>No free titles are available yet.</p>
+                </section>
+                <section class="shelf-section" id="premium-shelf" aria-labelledby="premium-heading">
+                    <div class="shelf-heading"><div><p class="eyebrow section-eyebrow">A PREVIEW BEFORE THE PREMIERE</p><h2 id="premium-heading">Premium previews</h2></div><p class="section-note">15 minutes free per title</p></div>
+                    <div class="shelf-grid" id="premium-grid" aria-live="polite"></div>
+                    <p class="shelf-empty" id="premium-empty" hidden>No premium titles are available yet.</p>
+                </section>
                 <section class="browse-section" id="browse">
                     <div class="section-heading">
-                        <div><p class="eyebrow section-eyebrow">CURATED FOR YOUR NEXT WATCH</p><h2>Explore the collection<span class="heading-period">.</span></h2></div>
+                        <div><p class="eyebrow section-eyebrow">FIND YOUR NEXT WATCH</p><h2>Browse all titles<span class="heading-period">.</span></h2></div>
                         <label class="search-box catalog-search">
                             <span class="search-icon" aria-hidden="true"></span>
                             <input id="search-input" type="search" placeholder="Search movies" autocomplete="off" aria-label="Search movies">
                         </label>
                     </div>
-                    <div class="filter-row" id="filter-row" role="group" aria-label="Filter by genre">
+                    <div class="filter-row" id="filter-row" role="group" aria-label="Filter movies">
                         <button class="filter-chip selected" type="button" data-filter="All">All movies</button>
+                        <button class="filter-chip" type="button" data-filter="__free">Free to watch</button>
+                        <button class="filter-chip" type="button" data-filter="__premium">Premium previews</button>
                         <button class="filter-chip" type="button" data-filter="Favorites">My favorites</button>
                     </div>
                     <div id="empty-results" class="empty-state" hidden><span class="empty-icon" aria-hidden="true">⌕</span><h3>No movies found</h3><p>Try a different search or filter.</p></div>
@@ -142,7 +160,7 @@
                     <p class="table-empty" id="users-empty" hidden>No user accounts registered yet.</p>
                 </section>
                 <section class="admin-panel" id="admin-movies-panel" hidden>
-                    <div class="admin-panel-heading"><div><h2>Movie catalog</h2><p>Add titles and decide whether each one requires Premium.</p></div><button class="button button-primary" id="new-movie-button" type="button">＋ Add movie</button></div>
+                    <div class="admin-panel-heading"><div><h2>Movie catalog</h2><p>Add licensed streams and artwork, then choose Free or Premium access.</p></div><button class="button button-primary" id="new-movie-button" type="button">＋ Add movie</button></div>
                     <form id="movie-form" class="movie-form" hidden>
                         <input id="movie-id" type="hidden">
                         <div class="movie-form-grid">
@@ -152,6 +170,8 @@
                             <label class="form-label">Length (minutes)<input class="form-input" id="movie-duration" type="number" min="1" max="1440" step="1" required></label>
                             <label class="form-label">Rating out of 10<input class="form-input" id="movie-rating" type="number" min="0" max="10" step="0.1" required></label>
                             <label class="form-label movie-url-field">Secure video URL<input class="form-input" id="movie-url" type="url" placeholder="https://media.example.com/movie.mp4" required></label>
+                            <label class="form-label">Poster image URL (optional)<input class="form-input" id="movie-poster-url" type="url" maxlength="2048" placeholder="https://your-cdn.example/poster.jpg"></label>
+                            <label class="form-label">Backdrop image URL (optional)<input class="form-input" id="movie-backdrop-url" type="url" maxlength="2048" placeholder="https://your-cdn.example/backdrop.jpg"></label>
                             <label class="form-label movie-synopsis-field">Synopsis<textarea class="form-input" id="movie-synopsis" maxlength="4000" rows="3" required></textarea></label>
                         </div>
                         <div class="movie-form-options">
@@ -205,7 +225,7 @@
     <div class="modal-backdrop" id="details-modal" hidden>
         <section class="details-dialog" role="dialog" aria-modal="true" aria-labelledby="details-title">
             <button class="icon-button close-details" type="button" aria-label="Close details">×</button>
-            <div class="details-art" id="details-art" aria-hidden="true"></div>
+            <div class="details-art" id="details-art" aria-hidden="true"><img id="details-poster" alt="" hidden></div>
             <div class="details-content">
                 <p class="eyebrow" id="details-kicker">CINEPULSE COLLECTION</p>
                 <h2 id="details-title"></h2>

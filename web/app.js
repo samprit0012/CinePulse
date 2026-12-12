@@ -187,6 +187,8 @@ function renderFilters() {
     const genres = [...new Set(state.movies.map((movie) => movie.genre))].sort();
     const filters = [
         { value: "All", label: "All movies" },
+        { value: "__free", label: "Free to watch" },
+        { value: "__premium", label: "Premium previews" },
         { value: "Favorites", label: "My favorites" },
         ...genres.map((genre) => ({ value: genre, label: genre }))
     ];
@@ -203,6 +205,7 @@ function cardMarkup(movie) {
             ${movie.premium ? '<span class="premium-ribbon">PREMIUM</span>' : ""}
             <button class="poster" type="button" data-action="play" data-id="${escapeHtml(movie.id)}" aria-label="Play ${escapeHtml(movie.title)}">
                 <span class="poster-art ${art}" aria-hidden="true"></span>
+                ${movie.posterUrl ? `<img class="poster-image" src="${escapeHtml(movie.posterUrl)}" alt="" loading="lazy">` : ""}
                 <span class="poster-wordmark" aria-hidden="true">${escapeHtml(movie.title)}</span>
                 <span class="poster-label">${escapeHtml(movie.genre.toUpperCase())}</span>
                 <span class="poster-play" aria-hidden="true">▶</span>
@@ -218,32 +221,81 @@ function cardMarkup(movie) {
         </article>`;
 }
 
+function bindArtworkFallbacks(root) {
+    root.querySelectorAll(".poster-image").forEach((image) => {
+        image.addEventListener("error", () => image.remove(), { once: true });
+    });
+}
+
+function newestFirst(movies) {
+    return [...movies].sort((left, right) =>
+        right.releaseYear - left.releaseYear
+        || Number(right.rating) - Number(left.rating)
+        || left.title.localeCompare(right.title));
+}
+
+function renderShelf(gridId, emptyId, movies) {
+    const grid = document.getElementById(gridId);
+    grid.innerHTML = movies.map(cardMarkup).join("");
+    bindArtworkFallbacks(grid);
+    document.getElementById(emptyId).hidden = movies.length > 0;
+}
+
+function renderShelves(query) {
+    const visible = state.filter === "All" && !query;
+    ["latest-shelf", "free-shelf", "premium-shelf"].forEach((id) => {
+        document.getElementById(id).hidden = !visible;
+    });
+    if (!visible) return;
+
+    renderShelf("latest-grid", "latest-empty", newestFirst(state.movies).slice(0, 8));
+    renderShelf("free-grid", "free-empty",
+        newestFirst(state.movies.filter((movie) => !movie.premium)).slice(0, 8));
+    renderShelf("premium-grid", "premium-empty",
+        newestFirst(state.movies.filter((movie) => movie.premium)).slice(0, 8));
+}
+
 function renderCatalog() {
     const query = document.getElementById("search-input").value.trim().toLowerCase();
     const matchingMovies = state.movies.filter((movie) => {
         const matchesFilter = state.filter === "All"
-            || (state.filter === "Favorites" ? movie.favorite : movie.genre === state.filter);
+            || (state.filter === "Favorites" ? movie.favorite
+                : state.filter === "__free" ? !movie.premium
+                    : state.filter === "__premium" ? movie.premium
+                        : movie.genre === state.filter);
         const matchesSearch = !query
             || `${movie.title} ${movie.genre} ${movie.synopsis}`.toLowerCase().includes(query);
         return matchesFilter && matchesSearch;
     });
     elements.catalogGrid.innerHTML = matchingMovies.map(cardMarkup).join("");
+    bindArtworkFallbacks(elements.catalogGrid);
+    renderShelves(query);
     document.getElementById("empty-results").hidden = matchingMovies.length > 0;
 }
 
 function renderFeatured() {
-    const movie = state.movies.find((item) => item.active !== false) || state.movies[0];
+    const movie = newestFirst(state.movies)[0];
     state.featuredMovie = movie || null;
     const title = document.getElementById("featured-title");
     const description = document.getElementById("featured-description");
     const meta = document.getElementById("featured-meta");
+    const backdrop = document.getElementById("featured-backdrop");
     if (!movie) {
         title.textContent = "More stories coming soon.";
         description.textContent = "The admin can add films to the catalog from Admin studio.";
         meta.replaceChildren();
+        backdrop.hidden = true;
+        backdrop.removeAttribute("src");
         document.getElementById("featured-play").disabled = true;
         document.getElementById("featured-info").disabled = true;
         return;
+    }
+    if (movie.backdropUrl) {
+        backdrop.src = movie.backdropUrl;
+        backdrop.hidden = false;
+    } else {
+        backdrop.removeAttribute("src");
+        backdrop.hidden = true;
     }
     title.textContent = movie.title;
     description.textContent = movie.synopsis;
@@ -278,6 +330,7 @@ function showView(view) {
 function renderFavorites() {
     const favorites = state.movies.filter((movie) => movie.favorite);
     elements.favoritesGrid.innerHTML = favorites.map(cardMarkup).join("");
+    bindArtworkFallbacks(elements.favoritesGrid);
     document.getElementById("favorites-empty").hidden = favorites.length > 0;
 }
 
@@ -297,6 +350,13 @@ async function toggleFavorite(movieId) {
 function openDetails(movie) {
     state.detailsMovie = movie;
     document.getElementById("details-art").className = `details-art ${artClass(movie)}`;
+    const poster = document.getElementById("details-poster");
+    poster.hidden = !movie.backdropUrl && !movie.posterUrl;
+    if (movie.backdropUrl || movie.posterUrl) {
+        poster.src = movie.backdropUrl || movie.posterUrl;
+    } else {
+        poster.removeAttribute("src");
+    }
     document.getElementById("details-title").textContent = movie.title;
     document.getElementById("details-kicker").textContent = `${movie.genre.toUpperCase()} · CINEPULSE COLLECTION`;
     document.getElementById("details-meta").textContent =
@@ -607,6 +667,8 @@ function editMovie(movieId) {
     document.getElementById("movie-duration").value = Math.max(1, Math.round(movie.durationSeconds / 60));
     document.getElementById("movie-rating").value = movie.rating;
     document.getElementById("movie-url").value = movie.streamUrl;
+    document.getElementById("movie-poster-url").value = movie.posterUrl || "";
+    document.getElementById("movie-backdrop-url").value = movie.backdropUrl || "";
     document.getElementById("movie-synopsis").value = movie.synopsis;
     document.getElementById("movie-premium").checked = movie.premium;
     document.getElementById("movie-active").checked = movie.active;
@@ -624,6 +686,8 @@ async function saveMovie(event) {
         durationSeconds: Number(document.getElementById("movie-duration").value) * 60,
         rating: Number(document.getElementById("movie-rating").value),
         streamUrl: document.getElementById("movie-url").value.trim(),
+        posterUrl: document.getElementById("movie-poster-url").value.trim(),
+        backdropUrl: document.getElementById("movie-backdrop-url").value.trim(),
         synopsis: document.getElementById("movie-synopsis").value.trim(),
         premium: document.getElementById("movie-premium").checked,
         active: document.getElementById("movie-active").checked
@@ -737,6 +801,9 @@ document.getElementById("filter-row").addEventListener("click", (event) => {
 document.getElementById("search-input").addEventListener("input", renderCatalog);
 document.getElementById("catalog-grid").addEventListener("click", handleMovieAction);
 document.getElementById("favorites-grid").addEventListener("click", handleMovieAction);
+["latest-grid", "free-grid", "premium-grid"].forEach((id) => {
+    document.getElementById(id).addEventListener("click", handleMovieAction);
+});
 
 function handleMovieAction(event) {
     const button = event.target.closest("button[data-action]");
@@ -776,6 +843,12 @@ document.getElementById("details-favorite").addEventListener("click", () => {
 document.querySelector(".close-details").addEventListener("click", closeDetails);
 elements.detailsModal.addEventListener("click", (event) => {
     if (event.target === elements.detailsModal) closeDetails();
+});
+document.getElementById("featured-backdrop").addEventListener("error", (event) => {
+    event.currentTarget.hidden = true;
+});
+document.getElementById("details-poster").addEventListener("error", (event) => {
+    event.currentTarget.hidden = true;
 });
 document.querySelector(".close-player").addEventListener("click", stopPlayer);
 elements.playerModal.addEventListener("click", (event) => {
