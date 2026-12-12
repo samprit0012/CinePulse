@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#090b10">
+    <title>CinePulse — premium stories, your way</title>
+    <link rel="stylesheet" href="styles.css">
+    <script src="app.js" defer></script>
+</head>
+<body>
+    <section class="auth-shell" id="auth-view">
+        <header class="auth-header">
+            <a class="brand" href="/" aria-label="CinePulse home"><span class="brand-mark">C</span><span>CINE<span class="brand-accent">PULSE</span></span></a>
+            <span class="auth-header-note">YOUR STORIES. YOUR SCREEN.</span>
+        </header>
+        <main class="auth-layout">
+            <section class="auth-story">
+                <p class="eyebrow"><span class="pulse-dot"></span> A BETTER WAY TO PRESS PLAY</p>
+                <h1>Find your<br><span>next favorite.</span></h1>
+                <p>Discover open films, save the ones you love, and enjoy premium previews before you subscribe.</p>
+                <div class="auth-perks">
+                    <span><b>01</b> Every title, one library</span>
+                    <span><b>02</b> 15-minute premium previews</span>
+                    <span><b>03</b> Your favorites, always close</span>
+                </div>
+                <div class="auth-orbit" aria-hidden="true"><span></span><i></i></div>
+            </section>
+            <section class="auth-card" aria-labelledby="auth-title">
+                <div class="auth-tabs" role="tablist" aria-label="Account options">
+                    <button class="auth-tab active" id="login-tab" type="button" role="tab" aria-selected="true">Sign in</button>
+                    <button class="auth-tab" id="register-tab" type="button" role="tab" aria-selected="false">Create account</button>
+                </div>
+                <div id="auth-error" class="form-message" role="alert" hidden></div>
+                <form id="login-form">
+                    <p class="eyebrow section-eyebrow">WELCOME BACK</p>
+                    <h2 id="auth-title">Sign in to CinePulse</h2>
+                    <label class="form-label" for="login-email">Email address</label>
+                    <input class="form-input" id="login-email" type="email" autocomplete="username" required>
+                    <label class="form-label" for="login-password">Password</label>
+                    <input class="form-input" id="login-password" type="password" autocomplete="current-password" required>
+                    <button class="button button-primary auth-submit" type="submit">Sign in <span aria-hidden="true">→</span></button>
+                    <p class="form-footnote">Admins sign in here too. Admin accounts are created by the server owner.</p>
+                </form>
+                <form id="register-form" hidden>
+                    <p class="eyebrow section-eyebrow">YOUR FREE ACCOUNT</p>
+                    <h2>Create your account</h2>
+                    <label class="form-label" for="register-name">Your name</label>
+                    <input class="form-input" id="register-name" type="text" maxlength="80" autocomplete="name" required>
+                    <label class="form-label" for="register-email">Email address</label>
+                    <input class="form-input" id="register-email" type="email" maxlength="254" autocomplete="email" required>
+                    <label class="form-label" for="register-password">Password <span>10+ characters</span></label>
+                    <input class="form-input" id="register-password" type="password" minlength="10" maxlength="72" autocomplete="new-password" required>
+                    <button class="button button-primary auth-submit" type="submit">Create account <span aria-hidden="true">→</span></button>
+                    <p class="form-footnote">Registration creates a user account. Admin access cannot be selected here.</p>
+                </form>
+                <p class="secure-note"><span aria-hidden="true">◆</span> Accounts are protected by the CinePulse server.</p>
+            </section>
+        </main>
+        <footer class="auth-footer">CinePulse · Open films. Real stories. <span>Sample films are provided for demonstration.</span></footer>
+    </section>
+
+    <div id="app-view" hidden>
+        <header class="topbar">
+            <a class="brand" href="#home" aria-label="CinePulse home"><span class="brand-mark">C</span><span>CINE<span class="brand-accent">PULSE</span></span></a>
+            <nav class="main-nav" aria-label="Main navigation">
+                <button class="nav-link active" type="button" data-view="discover">Discover</button>
+                <button class="nav-link" type="button" data-view="favorites">My favorites</button>
+                <button class="nav-link admin-nav" id="admin-nav" type="button" data-view="admin" hidden>Admin studio</button>
+            </nav>
+            <div class="topbar-actions">
+                <span class="account-plan" id="account-plan">FREE</span>
+                <button class="subscribe-nav" id="subscribe-nav" type="button">Go Premium</button>
+                <div class="profile-wrap">
+                    <span class="profile-avatar" id="profile-avatar">U</span>
+                    <span class="profile-name" id="profile-name"></span>
+                </div>
+                <button class="signout-button" id="signout-button" type="button">Sign out</button>
+            </div>
+        </header>
+
+        <main id="app-main">
+            <section id="discover-view">
+                <section class="hero" aria-labelledby="featured-title">
+                    <div class="hero-art" aria-hidden="true">
+                        <div class="hero-orbit orbit-one"></div>
+                        <div class="hero-orbit orbit-two"></div>
+                        <div class="hero-sun"></div>
+                        <div class="hero-landscape"></div>
+                    </div>
+                    <div class="hero-shade"></div>
+                    <div class="hero-content">
+                        <p class="eyebrow"><span class="pulse-dot"></span> CINEPULSE PREMIERE</p>
+                        <p class="hero-kicker" id="featured-kicker">FEATURED FILM</p>
+                        <h1 id="featured-title">Stories find you.</h1>
+                        <p class="hero-description" id="featured-description">Sign in to explore the collection.</p>
+                        <div class="hero-meta" id="featured-meta"></div>
+                        <div class="hero-actions">
+                            <button class="button button-primary" id="featured-play" type="button"><span class="button-play" aria-hidden="true">▶</span> Play now</button>
+                            <button class="button button-glass" id="featured-info" type="button"><span class="info-icon" aria-hidden="true">i</span> Details</button>
+                        </div>
+                        <p class="hero-credit" id="featured-credit">15-minute preview on every premium movie</p>
+                    </div>
+                    <div class="hero-side-note" aria-hidden="true"><span>01</span><i></i> OPEN STORIES, BIG FEELINGS</div>
+                </section>
+                <section class="browse-section" id="browse">
+                    <div class="section-heading">
+                        <div><p class="eyebrow section-eyebrow">CURATED FOR YOUR NEXT WATCH</p><h2>Explore the collection<span class="heading-period">.</span></h2></div>
+                        <label class="search-box catalog-search">
+                            <span class="search-icon" aria-hidden="true"></span>
+                            <input id="search-input" type="search" placeholder="Search movies" autocomplete="off" aria-label="Search movies">
+                        </label>
+                    </div>
+                    <div class="filter-row" id="filter-row" role="group" aria-label="Filter by genre">
+                        <button class="filter-chip selected" type="button" data-filter="All">All movies</button>
+                        <button class="filter-chip" type="button" data-filter="Favorites">My favorites</button>
+                    </div>
+                    <div id="empty-results" class="empty-state" hidden><span class="empty-icon" aria-hidden="true">⌕</span><h3>No movies found</h3><p>Try a different search or filter.</p></div>
+                    <div class="catalog-grid" id="catalog-grid" aria-live="polite"></div>
+                </section>
+            </section>
+
+            <section class="browse-section account-view" id="favorites-view" hidden>
+                <div class="section-heading"><div><p class="eyebrow section-eyebrow">SAVED FOR A GOOD MOMENT</p><h2>My favorites</h2></div></div>
+                <div class="catalog-grid" id="favorites-grid"></div>
+                <div class="empty-state" id="favorites-empty"><h3>Your list starts here</h3><p>Tap the heart on any movie to save it to your favorites.</p></div>
+            </section>
+
+            <section class="admin-view" id="admin-view" hidden>
+                <div class="admin-heading">
+                    <div><p class="eyebrow section-eyebrow">CINEPULSE CONTROL ROOM</p><h1>Admin studio</h1><p>Manage viewer access and the movie catalog.</p></div>
+                    <span class="admin-only-badge">ADMIN ACCESS</span>
+                </div>
+                <div class="admin-stats" id="admin-stats"></div>
+                <div class="admin-tabs" role="tablist" aria-label="Admin tools">
+                    <button class="admin-tab active" type="button" data-admin-panel="users">Manage users</button>
+                    <button class="admin-tab" type="button" data-admin-panel="movies">Manage movies</button>
+                </div>
+                <section class="admin-panel" id="admin-users-panel">
+                    <div class="admin-panel-heading"><div><h2>User accounts</h2><p>Disable access without deleting account history.</p></div></div>
+                    <div class="table-wrap"><table><thead><tr><th>Viewer</th><th>Joined</th><th>Subscription</th><th>Status</th><th>Action</th></tr></thead><tbody id="users-table"></tbody></table></div>
+                    <p class="table-empty" id="users-empty" hidden>No user accounts registered yet.</p>
+                </section>
+                <section class="admin-panel" id="admin-movies-panel" hidden>
+                    <div class="admin-panel-heading"><div><h2>Movie catalog</h2><p>Add titles and decide whether each one requires Premium.</p></div><button class="button button-primary" id="new-movie-button" type="button">＋ Add movie</button></div>
+                    <form id="movie-form" class="movie-form" hidden>
+                        <input id="movie-id" type="hidden">
+                        <div class="movie-form-grid">
+                            <label class="form-label">Movie title<input class="form-input" id="movie-title" maxlength="160" required></label>
+                            <label class="form-label">Genre<input class="form-input" id="movie-genre" maxlength="80" required></label>
+                            <label class="form-label">Release year<input class="form-input" id="movie-year" type="number" min="1888" max="2100" required></label>
+                            <label class="form-label">Length (minutes)<input class="form-input" id="movie-duration" type="number" min="1" max="1440" step="1" required></label>
+                            <label class="form-label">Rating out of 10<input class="form-input" id="movie-rating" type="number" min="0" max="10" step="0.1" required></label>
+                            <label class="form-label movie-url-field">Secure video URL<input class="form-input" id="movie-url" type="url" placeholder="https://media.example.com/movie.mp4" required></label>
+                            <label class="form-label movie-synopsis-field">Synopsis<textarea class="form-input" id="movie-synopsis" maxlength="4000" rows="3" required></textarea></label>
+                        </div>
+                        <div class="movie-form-options">
+                            <label><input id="movie-premium" type="checkbox"> Premium title (15-minute free preview)</label>
+                            <label><input id="movie-active" type="checkbox" checked> Visible in catalog</label>
+                        </div>
+                        <div class="movie-form-actions"><button class="button button-primary" type="submit">Save movie</button><button class="button button-glass" id="cancel-movie-edit" type="button">Cancel</button></div>
+                    </form>
+                    <div class="table-wrap"><table><thead><tr><th>Movie</th><th>Length</th><th>Access</th><th>Favorites</th><th>Visibility</th><th>Actions</th></tr></thead><tbody id="movies-table"></tbody></table></div>
+                    <p class="table-empty" id="movies-empty" hidden>No movies in the catalog.</p>
+                </section>
+            </section>
+        </main>
+
+        <footer class="site-footer">
+            <a class="brand footer-brand" href="#home"><span class="brand-mark">C</span><span>CINE<span class="brand-accent">PULSE</span></span></a>
+            <p>Open films by the Blender Foundation, shared under Creative Commons licenses. Streaming requires an internet connection.</p>
+            <p class="attribution">A preview project. Production streaming requires licensed media, a CDN/DRM solution, and a live payment account.</p>
+        </footer>
+    </div>
+
+    <div class="modal-backdrop" id="player-modal" hidden>
+        <section class="player-dialog" role="dialog" aria-modal="true" aria-labelledby="player-title">
+            <div class="player-topline"><div><p class="eyebrow">NOW PLAYING</p><h2 id="player-title"></h2></div><button class="icon-button close-player" type="button" aria-label="Close player">×</button></div>
+            <div class="video-frame" id="video-frame">
+                <video id="video-player" controls playsinline preload="metadata"></video>
+                <div class="video-loading" id="video-status" aria-live="polite"></div>
+                <button class="fullscreen-button" id="fullscreen-button" type="button" aria-label="Enter fullscreen">⛶</button>
+            </div>
+            <div class="player-details"><p id="player-description"></p><span id="preview-clock" class="player-quality"></span></div>
+            <p class="player-help">Use the video controls for sound, pause, and fullscreen. Premium previews are tracked by your account.</p>
+        </section>
+    </div>
+
+    <div class="modal-backdrop subscription-modal" id="subscription-modal" hidden>
+        <section class="subscription-dialog" role="dialog" aria-modal="true" aria-labelledby="subscription-title">
+            <button class="icon-button close-subscription" type="button" aria-label="Close subscription dialog">×</button>
+            <div class="subscription-art" aria-hidden="true"><span>PREMIUM</span><i></i></div>
+            <div class="subscription-content">
+                <p class="eyebrow section-eyebrow">KEEP THE STORY GOING</p>
+                <h2 id="subscription-title">Your preview is over.</h2>
+                <p>Premium movies include a 15-minute free preview. Subscribe to unlock the full catalog and continue watching.</p>
+                <div class="subscription-price"><strong id="subscription-price">₹199</strong><span> / month<br>secure checkout with Razorpay</span></div>
+                <p class="form-message" id="subscription-error" role="alert" hidden></p>
+                <button class="button button-primary subscription-button" id="subscription-button" type="button">Subscribe securely</button>
+                <p class="form-footnote">Your account is upgraded only after the server verifies payment with Razorpay.</p>
+            </div>
+        </section>
+    </div>
+
+    <div class="modal-backdrop" id="details-modal" hidden>
+        <section class="details-dialog" role="dialog" aria-modal="true" aria-labelledby="details-title">
+            <button class="icon-button close-details" type="button" aria-label="Close details">×</button>
+            <div class="details-art" id="details-art" aria-hidden="true"></div>
+            <div class="details-content">
+                <p class="eyebrow" id="details-kicker">CINEPULSE COLLECTION</p>
+                <h2 id="details-title"></h2>
+                <p class="details-meta" id="details-meta"></p>
+                <p class="details-description" id="details-description"></p>
+                <p class="details-license" id="details-access"></p>
+                <div class="hero-actions"><button class="button button-primary" id="details-play" type="button">▶ Play now</button><button class="button button-glass" id="details-favorite" type="button">＋ Favorite</button></div>
+            </div>
+        </section>
+    </div>
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>
