@@ -91,28 +91,29 @@ If the startup command exits with an error, the website will not be available. R
 
 To stop CinePulse, press **Ctrl+C** in the PowerShell window. MySQL can keep running as a Windows service.
 
-## Deploy to Railway
+## Free demo deployment with Render and TiDB Cloud
 
-The GitHub repository stores the source code; it does not run the backend. Railway can deploy this Spring Boot app and provide a separate MySQL service. Review Railway's current plan and usage pricing before creating services.
+The GitHub repository stores source code; it does not run the backend. For a no-cost demo, Render can host the web app on its Free instance and TiDB Cloud Starter can provide a MySQL-compatible database within its free quota. Free hosting has limits: Render sleeps after 15 minutes without traffic and can take about a minute to wake; TiDB Cloud Starter restricts usage when its free quota is reached. This setup is for demos, not production.
 
-1. In Railway, create a project with **Deploy from GitHub repo** and select `samprit0012/CinePulse`. Grant Railway access to the private repository if prompted. Railway detects the Java/Maven app from the repository.
-2. Add a **MySQL** database service to the same Railway project. Keep the database private; the app connects to it internally.
-3. In the app service's **Variables**, add the following. If you named the database service something other than `MySQL`, use its actual service name in the `${{...}}` references.
+The root `Dockerfile` builds and runs the Spring Boot app on Java 21. In Render, create a **Web Service** from the GitHub repository, choose **Docker** as the runtime and **Free** as the instance type. Render can access a private repository after you authorize it.
 
-   ```text
-   CINEPULSE_DB_URL=jdbc:mysql://${{MySQL.MYSQLHOST}}:${{MySQL.MYSQLPORT}}/${{MySQL.MYSQLDATABASE}}?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
-   CINEPULSE_DB_USERNAME=${{MySQL.MYSQLUSER}}
-   CINEPULSE_DB_PASSWORD=${{MySQL.MYSQLPASSWORD}}
-   CINEPULSE_ADMIN_EMAIL=your-admin-email@example.com
-   CINEPULSE_ADMIN_PASSWORD=your-new-private-password-at-least-12-characters
-   SERVER_SERVLET_SESSION_COOKIE_SECURE=true
-   ```
+Create a **MySQL-compatible TiDB Cloud Starter** instance (not its PostgreSQL-compatible preview), then create a database named `cinepulse`. From the TiDB Cloud **Connect** dialog, copy the host, port, username, and generated password. Keep those credentials private.
 
-   Use a new, unique admin password; never commit production credentials to GitHub. The admin is created in the Railway database at startup when that email is not already present.
-4. Deploy the app service and check its deployment logs. In that service's **Settings → Networking**, generate a public domain for the app service only. Open the generated HTTPS URL after the deployment is healthy.
-5. To publish later code changes, commit and push them to `main`; Railway can deploy new commits automatically.
+In the Render service's **Environment** settings, add:
 
-Railway's Free plan has limited monthly resource credits; a running app plus database may use more than the included amount. Check the current billing page and configure spending limits before deploying. Enable database backups before relying on production data.
+```text
+PORT=10000
+CINEPULSE_DB_URL=jdbc:mysql://YOUR_TIDB_HOST:YOUR_TIDB_PORT/cinepulse?sslMode=VERIFY_IDENTITY&serverTimezone=UTC
+CINEPULSE_DB_USERNAME=YOUR_TIDB_USERNAME
+CINEPULSE_DB_PASSWORD=YOUR_TIDB_PASSWORD
+CINEPULSE_ADMIN_EMAIL=your-admin-email@example.com
+CINEPULSE_ADMIN_PASSWORD=your-new-private-password-at-least-12-characters
+SERVER_SERVLET_SESSION_COOKIE_SECURE=true
+```
+
+Replace the TiDB values with those from its Connect dialog. TiDB Cloud Starter requires TLS. Choose Render's **Free** instance, deploy, and generate a public URL from the service's **Settings**. The first admin is created in the TiDB database during app startup if that email is not already registered.
+
+Do not add a payment method if you want to avoid accidental charges. Render may suspend free services when included usage limits are exceeded; TiDB Cloud Starter denies new connections when its free quota is reached. Check the providers' current free-tier limits before deployment.
 
 ## Accounts and features
 
