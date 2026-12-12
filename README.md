@@ -91,6 +91,29 @@ If the startup command exits with an error, the website will not be available. R
 
 To stop CinePulse, press **Ctrl+C** in the PowerShell window. MySQL can keep running as a Windows service.
 
+## Deploy to Railway
+
+The GitHub repository stores the source code; it does not run the backend. Railway can deploy this Spring Boot app and provide a separate MySQL service. Review Railway's current plan and usage pricing before creating services.
+
+1. In Railway, create a project with **Deploy from GitHub repo** and select `samprit0012/CinePulse`. Grant Railway access to the private repository if prompted. Railway detects the Java/Maven app from the repository.
+2. Add a **MySQL** database service to the same Railway project. Keep the database private; the app connects to it internally.
+3. In the app service's **Variables**, add the following. If you named the database service something other than `MySQL`, use its actual service name in the `${{...}}` references.
+
+   ```text
+   CINEPULSE_DB_URL=jdbc:mysql://${{MySQL.MYSQLHOST}}:${{MySQL.MYSQLPORT}}/${{MySQL.MYSQLDATABASE}}?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+   CINEPULSE_DB_USERNAME=${{MySQL.MYSQLUSER}}
+   CINEPULSE_DB_PASSWORD=${{MySQL.MYSQLPASSWORD}}
+   CINEPULSE_ADMIN_EMAIL=your-admin-email@example.com
+   CINEPULSE_ADMIN_PASSWORD=your-new-private-password-at-least-12-characters
+   SERVER_SERVLET_SESSION_COOKIE_SECURE=true
+   ```
+
+   Use a new, unique admin password; never commit production credentials to GitHub. The admin is created in the Railway database at startup when that email is not already present.
+4. Deploy the app service and check its deployment logs. In that service's **Settings → Networking**, generate a public domain for the app service only. Open the generated HTTPS URL after the deployment is healthy.
+5. To publish later code changes, commit and push them to `main`; Railway can deploy new commits automatically.
+
+Railway's Free plan has limited monthly resource credits; a running app plus database may use more than the included amount. Check the current billing page and configure spending limits before deploying. Enable database backups before relying on production data.
+
 ## Accounts and features
 
 - Viewers can register, browse and search the catalog, save favorites, and play available titles.
