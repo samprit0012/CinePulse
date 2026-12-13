@@ -55,22 +55,22 @@ Look for `TcpTestSucceeded : True`. If `Get-Service *mysql*` returns no service,
 Open PowerShell in the project root:
 
 ```powershell
-Set-Location "C:\Users\Samprit Majumdar\OneDrive\Desktop\CinePulse"
+Set-Location "C:\path\to\CinePulse"
 ```
 
-Set the connection details. Replace the password with the **actual MySQL root password** you chose during MySQL setup:
+Set the connection details. Replace the placeholders with your local MySQL settings. Never commit actual passwords, API keys, or production database values to this repository.
 
 ```powershell
 $env:CINEPULSE_DB_URL = "jdbc:mysql://localhost:3306/cinepulse?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC"
 $env:CINEPULSE_DB_USERNAME = "root"
-$env:CINEPULSE_DB_PASSWORD = "YOUR_ACTUAL_MYSQL_PASSWORD" //dev@password
+$env:CINEPULSE_DB_PASSWORD = "YOUR_MYSQL_ROOT_PASSWORD"
 ```
 
 Choose the first admin account now. Replace both examples with values of your own; use a unique password with at least 12 characters:
 
 ```powershell
-$env:CINEPULSE_ADMIN_EMAIL = "admin@gmail.com"
-$env:CINEPULSE_ADMIN_PASSWORD = "YOUR_OWN_UNIQUE_PASSWORD" //Admin@Passwd
+$env:CINEPULSE_ADMIN_EMAIL = "admin@example.com"
+$env:CINEPULSE_ADMIN_PASSWORD = "YOUR_OWN_UNIQUE_ADMIN_PASSWORD"
 ```
 
 Type only the commands inside each code block. Do not type the Markdown fence lines containing ` ```powershell ` or ` ``` `.
@@ -99,7 +99,7 @@ The root `Dockerfile` builds and runs the Spring Boot app on Java 21. In Render,
 
 Create a **MySQL-compatible TiDB Cloud Starter** instance (not its PostgreSQL-compatible preview), then create a database named `cinepulse`. From the TiDB Cloud **Connect** dialog, copy the host, port, username, and generated password. Keep those credentials private.
 
-In the Render service's **Environment** settings, add:
+In the Render service's **Environment** settings, add these placeholders, replacing them in Render with your own private values. Do not commit real database hosts, usernames, passwords, or admin credentials:
 
 ```text
 PORT=10000
@@ -136,7 +136,7 @@ Save and redeploy after adding the variables. Do not use SMTP host, port, userna
 
 - Viewers can register with an optional mobile number and preferred language, browse and search the catalog, save favorites, and play available titles.
 - The signed-in Profile page lets viewers and admins update their display name, mobile number, language, and password. Email remains read-only because it is the sign-in and recovery address.
-- Forgot-password requests send a time-limited, single-use email link after SMTP is configured. The response does not reveal whether an email address has an account.
+- Forgot-password requests send a time-limited, single-use email link after the Brevo API is configured. The response does not reveal whether an email address has an account.
 - Admins sign in on the same page. Registration only creates viewer accounts. The first admin is bootstrapped from the two `CINEPULSE_ADMIN_*` environment variables above.
 - Admin studio shows account and catalog totals, lets admins enable or disable viewer accounts, and add, edit, hide, or remove movies. Add optional HTTPS poster and backdrop image URLs for each title.
 - Premium movies allow a 15-minute free preview per account and movie. Continuing requires an active subscription.
