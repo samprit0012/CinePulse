@@ -876,7 +876,11 @@ document.getElementById("reset-request-back").addEventListener("click", () => sw
 document.getElementById("login-form").addEventListener("submit", async (event) => {
     event.preventDefault();
     const button = event.currentTarget.querySelector('button[type="submit"]');
+    const label = button.querySelector(".login-submit-label");
     button.disabled = true;
+    button.classList.add("is-loading");
+    button.setAttribute("aria-busy", "true");
+    label.textContent = "Signing in...";
     setAuthMessage("");
     try {
         await signIn(
@@ -886,6 +890,9 @@ document.getElementById("login-form").addEventListener("submit", async (event) =
         setAuthMessage(error.message);
     } finally {
         button.disabled = false;
+        button.classList.remove("is-loading");
+        button.removeAttribute("aria-busy");
+        label.textContent = "Sign in";
     }
 });
 document.getElementById("password-reset-request-form").addEventListener("submit", async (event) => {

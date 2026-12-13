@@ -46,7 +46,10 @@
                     <label class="form-label" for="login-password">Password</label>
                     <input class="form-input" id="login-password" type="password" autocomplete="current-password" required>
                     <div class="auth-form-link-row"><span>Forgot your password?</span><button class="text-button" id="forgot-password-button" type="button">Reset it</button></div>
-                    <button class="button button-primary auth-submit" type="submit">Sign in <span aria-hidden="true">→</span></button>
+                    <button class="button button-primary auth-submit login-submit" type="submit">
+                        <span class="login-submit-label">Sign in</span>
+                        <span class="login-submit-arrow" aria-hidden="true">→</span>
+                    </button>
                     <p class="form-footnote">Admins sign in here too. Admin accounts are created by the server owner.</p>
                 </form>
                 <form id="register-form" hidden>
