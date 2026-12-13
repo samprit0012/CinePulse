@@ -15,7 +15,8 @@ const state = {
     paywallActive: false,
     heartbeatTimer: 0,
     previewTimer: 0,
-    toastTimer: 0
+    toastTimer: 0,
+    passwordResetToken: ""
 };
 
 const elements = {
@@ -100,6 +101,12 @@ function showToast(message) {
 function setAuthMessage(message) {
     elements.authError.textContent = message;
     elements.authError.hidden = !message;
+    elements.authError.classList.remove("success");
+}
+
+function setAuthSuccess(message) {
+    setAuthMessage(message);
+    elements.authError.classList.add("success");
 }
 
 function setSubscriptionMessage(message) {
@@ -110,14 +117,48 @@ function setSubscriptionMessage(message) {
 
 function switchAuthTab(tab) {
     const isLogin = tab === "login";
+    document.querySelector(".auth-tabs").hidden = false;
     document.getElementById("login-form").hidden = !isLogin;
     document.getElementById("register-form").hidden = isLogin;
+    document.getElementById("password-reset-request-form").hidden = true;
+    document.getElementById("password-reset-form").hidden = true;
+    document.querySelector(".secure-note").hidden = false;
     document.getElementById("login-tab").classList.toggle("active", isLogin);
     document.getElementById("register-tab").classList.toggle("active", !isLogin);
     document.getElementById("login-tab").setAttribute("aria-selected", String(isLogin));
     document.getElementById("register-tab").setAttribute("aria-selected", String(!isLogin));
     document.getElementById("auth-title").textContent = isLogin ? "Sign in to CinePulse" : "Create your account";
     setAuthMessage("");
+}
+
+function showPasswordResetRequest() {
+    setAuthMessage("");
+    document.querySelector(".auth-tabs").hidden = true;
+    document.getElementById("login-form").hidden = true;
+    document.getElementById("register-form").hidden = true;
+    document.getElementById("password-reset-request-form").hidden = false;
+    document.getElementById("password-reset-form").hidden = true;
+    document.querySelector(".secure-note").hidden = true;
+    document.getElementById("reset-request-status").textContent = "";
+    document.getElementById("reset-email").value = document.getElementById("login-email").value.trim();
+}
+
+function showPasswordResetForm(token) {
+    state.passwordResetToken = token;
+    elements.authView.hidden = false;
+    elements.appView.hidden = true;
+    document.querySelector(".auth-tabs").hidden = true;
+    document.getElementById("login-form").hidden = true;
+    document.getElementById("register-form").hidden = true;
+    document.getElementById("password-reset-request-form").hidden = true;
+    document.getElementById("password-reset-form").hidden = false;
+    document.querySelector(".secure-note").hidden = true;
+    setAuthMessage("");
+}
+
+function clearResetTokenFromUrl() {
+    state.passwordResetToken = "";
+    window.history.replaceState({}, "", window.location.pathname);
 }
 
 async function signIn(email, password) {
@@ -319,14 +360,73 @@ function renderFeatured() {
 function showView(view) {
     document.getElementById("discover-view").hidden = view !== "discover";
     document.getElementById("favorites-view").hidden = view !== "favorites";
+    document.getElementById("profile-view").hidden = view !== "profile";
     document.getElementById("admin-view").hidden = view !== "admin";
     document.querySelectorAll(".nav-link[data-view]").forEach((button) => {
         button.classList.toggle("active", button.dataset.view === view);
     });
     if (view === "favorites") {
         renderFavorites();
+    } else if (view === "profile") {
+        populateProfileForm();
     } else if (view === "admin" && state.account.role === "ADMIN") {
         loadAdmin().catch((error) => showToast(error.message));
+    }
+}
+
+function populateProfileForm() {
+    document.getElementById("profile-display-name").value = state.account.displayName || "";
+    document.getElementById("profile-email").value = state.account.email || "";
+    document.getElementById("profile-mobile").value = state.account.mobileNumber || "";
+    document.getElementById("profile-language").value = state.account.preferredLanguage || "en";
+}
+
+async function saveProfile(event) {
+    event.preventDefault();
+    const button = event.currentTarget.querySelector('button[type="submit"]');
+    button.disabled = true;
+    try {
+        state.account = await api("/api/auth/profile", {
+            method: "PUT",
+            body: JSON.stringify({
+                displayName: document.getElementById("profile-display-name").value.trim(),
+                mobileNumber: document.getElementById("profile-mobile").value.trim(),
+                preferredLanguage: document.getElementById("profile-language").value
+            })
+        });
+        updateAccountHeader();
+        showToast("Profile saved.");
+    } catch (error) {
+        showToast(error.message);
+    } finally {
+        button.disabled = false;
+    }
+}
+
+async function changePassword(event) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const button = form.querySelector('button[type="submit"]');
+    const newPassword = document.getElementById("new-password").value;
+    if (newPassword !== document.getElementById("new-password-confirm").value) {
+        showToast("The new passwords do not match.");
+        return;
+    }
+    button.disabled = true;
+    try {
+        await api("/api/auth/change-password", {
+            method: "POST",
+            body: JSON.stringify({
+                currentPassword: document.getElementById("current-password").value,
+                newPassword
+            })
+        });
+        form.reset();
+        showToast("Password updated.");
+    } catch (error) {
+        showToast(error.message);
+    } finally {
+        button.disabled = false;
     }
 }
 
@@ -755,6 +855,7 @@ function showAuth(message) {
     elements.appView.hidden = true;
     elements.authView.hidden = false;
     state.account = null;
+    clearResetTokenFromUrl();
     switchAuthTab("login");
     if (message) setAuthMessage(message);
 }
@@ -770,6 +871,8 @@ async function signOut() {
 
 document.getElementById("login-tab").addEventListener("click", () => switchAuthTab("login"));
 document.getElementById("register-tab").addEventListener("click", () => switchAuthTab("register"));
+document.getElementById("forgot-password-button").addEventListener("click", showPasswordResetRequest);
+document.getElementById("reset-request-back").addEventListener("click", () => switchAuthTab("login"));
 document.getElementById("login-form").addEventListener("submit", async (event) => {
     event.preventDefault();
     const button = event.currentTarget.querySelector('button[type="submit"]');
@@ -785,6 +888,51 @@ document.getElementById("login-form").addEventListener("submit", async (event) =
         button.disabled = false;
     }
 });
+document.getElementById("password-reset-request-form").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const button = event.currentTarget.querySelector('button[type="submit"]');
+    const status = document.getElementById("reset-request-status");
+    button.disabled = true;
+    status.textContent = "";
+    status.classList.remove("visible");
+    setAuthMessage("");
+    try {
+        const result = await api("/api/auth/password-reset/request", {
+            method: "POST",
+            body: JSON.stringify({ email: document.getElementById("reset-email").value.trim() })
+        });
+        status.textContent = result.message;
+        status.classList.add("visible");
+    } catch (error) {
+        setAuthMessage(error.message);
+    } finally {
+        button.disabled = false;
+    }
+});
+document.getElementById("password-reset-form").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const button = event.currentTarget.querySelector('button[type="submit"]');
+    const newPassword = document.getElementById("reset-password").value;
+    if (newPassword !== document.getElementById("reset-password-confirm").value) {
+        setAuthMessage("The passwords do not match.");
+        return;
+    }
+    button.disabled = true;
+    setAuthMessage("");
+    try {
+        await api("/api/auth/password-reset/confirm", {
+            method: "POST",
+            body: JSON.stringify({ token: state.passwordResetToken, newPassword })
+        });
+        clearResetTokenFromUrl();
+        switchAuthTab("login");
+        setAuthSuccess("Password reset. You can now sign in.");
+    } catch (error) {
+        setAuthMessage(error.message);
+    } finally {
+        button.disabled = false;
+    }
+});
 document.getElementById("register-form").addEventListener("submit", async (event) => {
     event.preventDefault();
     const button = event.currentTarget.querySelector('button[type="submit"]');
@@ -792,12 +940,19 @@ document.getElementById("register-form").addEventListener("submit", async (event
     setAuthMessage("");
     const email = document.getElementById("register-email").value.trim();
     const password = document.getElementById("register-password").value;
+    if (password !== document.getElementById("register-password-confirm").value) {
+        setAuthMessage("The passwords do not match.");
+        button.disabled = false;
+        return;
+    }
     try {
         await api("/api/auth/register", {
             method: "POST",
             body: JSON.stringify({
                 displayName: document.getElementById("register-name").value.trim(),
+                mobileNumber: document.getElementById("register-mobile").value.trim(),
                 email,
+                preferredLanguage: document.getElementById("register-language").value,
                 password
             })
         });
@@ -885,6 +1040,8 @@ elements.subscriptionModal.addEventListener("click", (event) => {
 document.getElementById("signout-button").addEventListener("click", () => {
     signOut().catch((error) => showToast(error.message));
 });
+document.getElementById("profile-form").addEventListener("submit", saveProfile);
+document.getElementById("change-password-form").addEventListener("submit", changePassword);
 
 document.getElementById("admin-users-panel").addEventListener("click", (event) => {
     const button = event.target.closest('button[data-action="user-status"]');
@@ -1048,6 +1205,11 @@ initializeCursorEffects();
 async function initialize() {
     try {
         await refreshCsrfToken();
+        const resetToken = new URLSearchParams(window.location.hash.slice(1)).get("resetToken");
+        if (resetToken) {
+            showPasswordResetForm(resetToken);
+            return;
+        }
         state.account = await api("/api/auth/me");
         await enterApp();
     } catch (error) {

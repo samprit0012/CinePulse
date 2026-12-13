@@ -1,7 +1,7 @@
 package com.cinepulse.web.api;
 
 import com.cinepulse.web.api.ApiDtos.AccountStatusRequest;
-import com.cinepulse.web.api.ApiDtos.AccountView;
+import com.cinepulse.web.api.ApiDtos.AdminAccountView;
 import com.cinepulse.web.api.ApiDtos.AdminMovieView;
 import com.cinepulse.web.api.ApiDtos.MovieRequest;
 import com.cinepulse.web.domain.Account;
@@ -49,15 +49,15 @@ public class AdminController {
     }
 
     @GetMapping("/users")
-    List<AccountView> users() {
+    List<AdminAccountView> users() {
         return accounts.findAllByRoleOrderByCreatedAtDesc(AccountRole.USER).stream()
-                .map(AuthController::toView)
+                .map(AuthController::toAdminView)
                 .toList();
     }
 
     @PatchMapping("/users/{id}/status")
     @Transactional
-    AccountView updateUserStatus(
+    AdminAccountView updateUserStatus(
             Authentication authentication,
             @PathVariable Long id,
             @Valid @RequestBody AccountStatusRequest request) {
@@ -69,7 +69,7 @@ public class AdminController {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "You cannot disable your own account.");
         }
         target.setEnabled(request.enabled());
-        return AuthController.toView(target);
+        return AuthController.toAdminView(target);
     }
 
     @GetMapping("/movies")

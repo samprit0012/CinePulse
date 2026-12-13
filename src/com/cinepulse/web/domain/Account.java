@@ -32,6 +32,12 @@ public class Account implements UserDetails {
     @Column(nullable = false, unique = true, length = 254)
     private String email;
 
+    @Column(length = 24)
+    private String mobileNumber;
+
+    @Column(length = 8)
+    private String preferredLanguage = "en";
+
     @Column(nullable = false, length = 100)
     private String passwordHash;
 
@@ -58,6 +64,18 @@ public class Account implements UserDetails {
         this.enabled = true;
     }
 
+    public Account(
+            String displayName,
+            String email,
+            String mobileNumber,
+            String preferredLanguage,
+            String passwordHash,
+            AccountRole role) {
+        this(displayName, email, passwordHash, role);
+        this.mobileNumber = mobileNumber;
+        this.preferredLanguage = preferredLanguage;
+    }
+
     @PrePersist
     void setCreatedAt() {
         if (createdAt == null) {
@@ -75,6 +93,30 @@ public class Account implements UserDetails {
 
     public String getEmail() {
         return email;
+    }
+
+    public String getMobileNumber() {
+        return mobileNumber;
+    }
+
+    public String getPreferredLanguage() {
+        return preferredLanguage == null ? "en" : preferredLanguage;
+    }
+
+    public void setDisplayName(String displayName) {
+        this.displayName = displayName;
+    }
+
+    public void setMobileNumber(String mobileNumber) {
+        this.mobileNumber = mobileNumber;
+    }
+
+    public void setPreferredLanguage(String preferredLanguage) {
+        this.preferredLanguage = preferredLanguage;
+    }
+
+    public void setPasswordHash(String passwordHash) {
+        this.passwordHash = passwordHash;
     }
 
     public AccountRole getRole() {

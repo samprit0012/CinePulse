@@ -84,7 +84,9 @@ public class SecurityConfig {
                         .csrfTokenRequestHandler(new CsrfTokenRequestAttributeHandler()))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/", "/index.html", "/styles.css", "/app.js", "/favicon.ico",
-                                "/api/csrf", "/api/auth/login", "/api/auth/register", "/error").permitAll()
+                                "/api/csrf", "/api/auth/login", "/api/auth/register",
+                                "/api/auth/password-reset/request", "/api/auth/password-reset/confirm",
+                                "/error").permitAll()
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
                         .requestMatchers("/api/**").authenticated()
                         .anyRequest().permitAll())

@@ -7,6 +7,7 @@ import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 public final class ApiDtos {
@@ -16,6 +17,8 @@ public final class ApiDtos {
     public record RegisterRequest(
             @NotBlank @Size(max = 80) String displayName,
             @NotBlank @Email @Size(max = 254) String email,
+            @Size(max = 24) @Pattern(regexp = "^$|^\\+?[0-9][0-9 .()\\-]{5,23}$") String mobileNumber,
+            @NotBlank @Pattern(regexp = "en|hi|bn") String preferredLanguage,
             @NotBlank @Size(min = 10, max = 72) String password) {
     }
 
@@ -28,10 +31,42 @@ public final class ApiDtos {
             Long id,
             String displayName,
             String email,
+            String mobileNumber,
+            String preferredLanguage,
             String role,
             boolean enabled,
             boolean subscribed,
             java.time.LocalDateTime subscriptionExpiresAt) {
+    }
+
+    public record AdminAccountView(
+            Long id,
+            String displayName,
+            String email,
+            String role,
+            boolean enabled,
+            boolean subscribed,
+            java.time.LocalDateTime createdAt,
+            java.time.LocalDateTime subscriptionExpiresAt) {
+    }
+
+    public record ProfileUpdateRequest(
+            @NotBlank @Size(max = 80) String displayName,
+            @Size(max = 24) @Pattern(regexp = "^$|^\\+?[0-9][0-9 .()\\-]{5,23}$") String mobileNumber,
+            @NotBlank @Pattern(regexp = "en|hi|bn") String preferredLanguage) {
+    }
+
+    public record ChangePasswordRequest(
+            @NotBlank String currentPassword,
+            @NotBlank @Size(min = 10, max = 72) String newPassword) {
+    }
+
+    public record PasswordResetRequest(@NotBlank @Email @Size(max = 254) String email) {
+    }
+
+    public record PasswordResetConfirmRequest(
+            @NotBlank @Size(max = 128) String token,
+            @NotBlank @Size(min = 10, max = 72) String newPassword) {
     }
 
     public record MovieRequest(

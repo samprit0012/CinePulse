@@ -115,9 +115,29 @@ Replace the TiDB values with those from its Connect dialog. TiDB Cloud Starter r
 
 Do not add a payment method if you want to avoid accidental charges. Render may suspend free services when included usage limits are exceeded; TiDB Cloud Starter denies new connections when its free quota is reached. Check the providers' current free-tier limits before deployment.
 
+### Email password recovery
+
+Password reset is email-only. Mobile numbers are optional profile details and are not used for recovery because the app does not verify phone ownership. SMS gateways generally require paid credits; no SMS provider is included.
+
+To enable reset emails, configure an SMTP account in Render's **Environment** settings:
+
+```text
+CINEPULSE_MAIL_ENABLED=true
+CINEPULSE_MAIL_HOST=smtp.gmail.com
+CINEPULSE_MAIL_PORT=587
+CINEPULSE_MAIL_USERNAME=your-sending-email@example.com
+CINEPULSE_MAIL_PASSWORD=YOUR_SMTP_APP_PASSWORD
+CINEPULSE_MAIL_FROM=your-sending-email@example.com
+CINEPULSE_APP_BASE_URL=https://your-cinepulse-service.onrender.com
+```
+
+Use your provider's SMTP settings. For Gmail, use an App Password (which requires 2-Step Verification), not your normal account password. Keep all mail credentials private; never commit them or paste them into chat. Until SMTP is configured, password-reset requests return an explicit configuration message. Reset links expire after 20 minutes, are single-use, and requests are limited to one per account per minute.
+
 ## Accounts and features
 
-- Viewers can register, browse and search the catalog, save favorites, and play available titles.
+- Viewers can register with an optional mobile number and preferred language, browse and search the catalog, save favorites, and play available titles.
+- The signed-in Profile page lets viewers and admins update their display name, mobile number, language, and password. Email remains read-only because it is the sign-in and recovery address.
+- Forgot-password requests send a time-limited, single-use email link after SMTP is configured. The response does not reveal whether an email address has an account.
 - Admins sign in on the same page. Registration only creates viewer accounts. The first admin is bootstrapped from the two `CINEPULSE_ADMIN_*` environment variables above.
 - Admin studio shows account and catalog totals, lets admins enable or disable viewer accounts, and add, edit, hide, or remove movies. Add optional HTTPS poster and backdrop image URLs for each title.
 - Premium movies allow a 15-minute free preview per account and movie. Continuing requires an active subscription.

@@ -4,6 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#090b10">
+    <meta name="referrer" content="no-referrer">
     <title>CinePulse — premium stories, your way</title>
     <link rel="stylesheet" href="styles.css">
     <script src="app.js" defer></script>
@@ -44,6 +45,7 @@
                     <input class="form-input" id="login-email" type="email" autocomplete="username" required>
                     <label class="form-label" for="login-password">Password</label>
                     <input class="form-input" id="login-password" type="password" autocomplete="current-password" required>
+                    <div class="auth-form-link-row"><span>Forgot your password?</span><button class="text-button" id="forgot-password-button" type="button">Reset it</button></div>
                     <button class="button button-primary auth-submit" type="submit">Sign in <span aria-hidden="true">→</span></button>
                     <p class="form-footnote">Admins sign in here too. Admin accounts are created by the server owner.</p>
                 </form>
@@ -52,12 +54,42 @@
                     <h2>Create your account</h2>
                     <label class="form-label" for="register-name">Your name</label>
                     <input class="form-input" id="register-name" type="text" maxlength="80" autocomplete="name" required>
+                    <label class="form-label" for="register-mobile">Mobile number <span>optional</span></label>
+                    <input class="form-input" id="register-mobile" type="tel" maxlength="24" autocomplete="tel" placeholder="+91 98765 43210">
+                    <p class="form-footnote">Mobile is saved to your profile; password recovery uses email.</p>
                     <label class="form-label" for="register-email">Email address</label>
                     <input class="form-input" id="register-email" type="email" maxlength="254" autocomplete="email" required>
+                    <label class="form-label" for="register-language">Preferred language</label>
+                    <select class="form-input" id="register-language" required>
+                        <option value="en">English</option>
+                        <option value="hi">Hindi</option>
+                        <option value="bn">Bengali</option>
+                    </select>
                     <label class="form-label" for="register-password">Password <span>10+ characters</span></label>
                     <input class="form-input" id="register-password" type="password" minlength="10" maxlength="72" autocomplete="new-password" required>
+                    <label class="form-label" for="register-password-confirm">Confirm password</label>
+                    <input class="form-input" id="register-password-confirm" type="password" minlength="10" maxlength="72" autocomplete="new-password" required>
                     <button class="button button-primary auth-submit" type="submit">Create account <span aria-hidden="true">→</span></button>
-                    <p class="form-footnote">Registration creates a user account. Admin access cannot be selected here.</p>
+                    <p class="form-footnote">Registration creates a viewer account. Admin access cannot be selected here.</p>
+                </form>
+                <form id="password-reset-request-form" hidden>
+                    <p class="eyebrow section-eyebrow">ACCOUNT RECOVERY</p>
+                    <h2>Reset your password</h2>
+                    <p class="auth-form-description">Enter your account email and we’ll send a secure reset link if it matches an account.</p>
+                    <label class="form-label" for="reset-email">Email address</label>
+                    <input class="form-input" id="reset-email" type="email" maxlength="254" autocomplete="email" required>
+                    <p class="auth-form-status" id="reset-request-status" role="status" aria-live="polite"></p>
+                    <button class="button button-primary auth-submit" type="submit">Send reset link <span aria-hidden="true">→</span></button>
+                    <button class="text-button auth-back-link" id="reset-request-back" type="button">Back to sign in</button>
+                </form>
+                <form id="password-reset-form" hidden>
+                    <p class="eyebrow section-eyebrow">SECURE YOUR ACCOUNT</p>
+                    <h2>Choose a new password</h2>
+                    <label class="form-label" for="reset-password">New password <span>10+ characters</span></label>
+                    <input class="form-input" id="reset-password" type="password" minlength="10" maxlength="72" autocomplete="new-password" required>
+                    <label class="form-label" for="reset-password-confirm">Confirm new password</label>
+                    <input class="form-input" id="reset-password-confirm" type="password" minlength="10" maxlength="72" autocomplete="new-password" required>
+                    <button class="button button-primary auth-submit" type="submit">Update password <span aria-hidden="true">→</span></button>
                 </form>
                 <p class="secure-note"><span aria-hidden="true">◆</span> Accounts are protected by the CinePulse server.</p>
             </section>
@@ -71,6 +103,7 @@
             <nav class="main-nav" aria-label="Main navigation">
                 <button class="nav-link active" type="button" data-view="discover">Discover</button>
                 <button class="nav-link" type="button" data-view="favorites">My favorites</button>
+                <button class="nav-link" type="button" data-view="profile">Profile</button>
                 <button class="nav-link admin-nav" id="admin-nav" type="button" data-view="admin" hidden>Admin studio</button>
             </nav>
             <div class="topbar-actions">
@@ -147,6 +180,50 @@
                 <div class="section-heading"><div><p class="eyebrow section-eyebrow">SAVED FOR A GOOD MOMENT</p><h2>My favorites</h2></div></div>
                 <div class="catalog-grid" id="favorites-grid"></div>
                 <div class="empty-state" id="favorites-empty"><h3>Your list starts here</h3><p>Tap the heart on any movie to save it to your favorites.</p></div>
+            </section>
+
+            <section class="browse-section account-view" id="profile-view" hidden aria-labelledby="profile-heading">
+                <div class="section-heading profile-page-heading">
+                    <div><p class="eyebrow section-eyebrow">YOUR CINEPULSE ACCOUNT</p><h2 id="profile-heading">Profile &amp; security</h2></div>
+                    <p class="section-note">Manage your personal details and password.</p>
+                </div>
+                <div class="profile-page-grid">
+                    <section class="profile-panel">
+                        <p class="eyebrow section-eyebrow">PERSONAL DETAILS</p>
+                        <h3>Your profile</h3>
+                        <form id="profile-form">
+                            <label class="form-label" for="profile-display-name">Display name</label>
+                            <input class="form-input" id="profile-display-name" type="text" maxlength="80" autocomplete="name" required>
+                            <label class="form-label" for="profile-email">Email address</label>
+                            <input class="form-input" id="profile-email" type="email" readonly>
+                            <p class="form-footnote">Email is your sign-in and password-recovery address. It can’t be changed here.</p>
+                            <label class="form-label" for="profile-mobile">Mobile number <span>optional</span></label>
+                            <input class="form-input" id="profile-mobile" type="tel" maxlength="24" autocomplete="tel" placeholder="+91 98765 43210">
+                            <p class="form-footnote">This number is not verified and can’t be used for password recovery.</p>
+                            <label class="form-label" for="profile-language">Preferred language</label>
+                            <select class="form-input" id="profile-language" required>
+                                <option value="en">English</option>
+                                <option value="hi">Hindi</option>
+                                <option value="bn">Bengali</option>
+                            </select>
+                            <button class="button button-primary profile-save" type="submit">Save profile</button>
+                        </form>
+                    </section>
+                    <section class="profile-panel">
+                        <p class="eyebrow section-eyebrow">ACCOUNT SECURITY</p>
+                        <h3>Change password</h3>
+                        <p class="profile-panel-copy">Choose a unique password with at least 10 characters.</p>
+                        <form id="change-password-form">
+                            <label class="form-label" for="current-password">Current password</label>
+                            <input class="form-input" id="current-password" type="password" autocomplete="current-password" required>
+                            <label class="form-label" for="new-password">New password</label>
+                            <input class="form-input" id="new-password" type="password" minlength="10" maxlength="72" autocomplete="new-password" required>
+                            <label class="form-label" for="new-password-confirm">Confirm new password</label>
+                            <input class="form-input" id="new-password-confirm" type="password" minlength="10" maxlength="72" autocomplete="new-password" required>
+                            <button class="button button-glass profile-save" type="submit">Update password</button>
+                        </form>
+                    </section>
+                </div>
             </section>
 
             <section class="admin-view" id="admin-view" hidden>
