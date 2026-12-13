@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -25,8 +26,6 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
-import org.springframework.mail.SimpleMailMessage;
-import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -39,7 +38,7 @@ class PasswordResetServiceTest {
     private PasswordResetTokenRepository tokens;
 
     @Mock
-    private JavaMailSender mailSender;
+    private PasswordResetEmailSender emailSender;
 
     @Mock
     private PasswordEncoder passwordEncoder;
@@ -52,7 +51,7 @@ class PasswordResetServiceTest {
         assertEquals(
                 "If an account exists for that email, password reset instructions will be sent.",
                 service.requestReset("missing@example.com").get("message"));
-        verify(mailSender, never()).send(any(SimpleMailMessage.class));
+        verify(emailSender, never()).send(anyString(), anyString(), anyString(), anyString());
     }
 
     @Test
@@ -77,12 +76,16 @@ class PasswordResetServiceTest {
 
         service.requestReset("viewer@example.com");
 
-        ArgumentCaptor<SimpleMailMessage> mailCaptor = ArgumentCaptor.forClass(SimpleMailMessage.class);
+        ArgumentCaptor<String> textCaptor = ArgumentCaptor.forClass(String.class);
         ArgumentCaptor<PasswordResetToken> tokenCaptor = ArgumentCaptor.forClass(PasswordResetToken.class);
-        verify(mailSender).send(mailCaptor.capture());
+        verify(emailSender).send(
+                eq("no-reply@example.com"),
+                eq("viewer@example.com"),
+                eq("Reset your CinePulse password"),
+                textCaptor.capture());
         verify(tokens).save(tokenCaptor.capture());
         Matcher tokenMatcher = Pattern.compile("resetToken=([A-Za-z0-9_-]+)")
-                .matcher(mailCaptor.getValue().getText());
+                .matcher(textCaptor.getValue());
         assertTrue(tokenMatcher.find());
         assertNotEquals(tokenMatcher.group(1), tokenCaptor.getValue().getTokenHash());
         assertTrue(tokenCaptor.getValue().getExpiresAt().isAfter(LocalDateTime.now().plusMinutes(19)));
@@ -121,8 +124,8 @@ class PasswordResetServiceTest {
 
     private PasswordResetService service(boolean mailEnabled, String mailFrom) {
         return new PasswordResetService(
-                accounts, tokens, mailSender, passwordEncoder, mailEnabled,
-                "smtp.example.com", mailFrom,
+                accounts, tokens, emailSender, passwordEncoder, mailEnabled,
+                mailFrom, "test-api-key",
                 "https://cinepulse.example");
     }
 }

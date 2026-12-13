@@ -119,19 +119,18 @@ Do not add a payment method if you want to avoid accidental charges. Render may 
 
 Password reset is email-only. Mobile numbers are optional profile details and are not used for recovery because the app does not verify phone ownership. SMS gateways generally require paid credits; no SMS provider is included.
 
-To enable reset emails, configure an SMTP account in Render's **Environment** settings:
+The app sends reset emails through Brevo's HTTPS API rather than SMTP. This works on Render Free, which blocks outbound SMTP ports. Create a Brevo account, verify a sender address, and create an API key. A sender using a public email domain such as Gmail can be verified by email, but authenticating a domain you own is recommended for better deliverability.
+
+In Render's **Environment** settings, add:
 
 ```text
 CINEPULSE_MAIL_ENABLED=true
-CINEPULSE_MAIL_HOST=smtp.gmail.com
-CINEPULSE_MAIL_PORT=587
-CINEPULSE_MAIL_USERNAME=your-sending-email@example.com
-CINEPULSE_MAIL_PASSWORD=YOUR_SMTP_APP_PASSWORD
-CINEPULSE_MAIL_FROM=your-sending-email@example.com
+CINEPULSE_BREVO_API_KEY=YOUR_BREVO_API_KEY
+CINEPULSE_MAIL_FROM=the-sender-address-verified-in-brevo@example.com
 CINEPULSE_APP_BASE_URL=https://your-cinepulse-service.onrender.com
 ```
 
-Use your provider's SMTP settings. For Gmail, use an App Password (which requires 2-Step Verification), not your normal account password. Keep all mail credentials private; never commit them or paste them into chat. Until SMTP is configured, password-reset requests return an explicit configuration message. Reset links expire after 20 minutes, are single-use, and requests are limited to one per account per minute.
+Save and redeploy after adding the variables. Do not use SMTP host, port, username, or password settings; the app no longer uses SMTP. Keep the Brevo API key private and never commit it or paste it into chat. Until the API key and verified sender are configured, password-reset requests return an explicit configuration message. Reset links expire after 20 minutes, are single-use, and requests are limited to one per account per minute.
 
 ## Accounts and features
 

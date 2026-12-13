@@ -16,9 +16,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
-import org.springframework.mail.MailException;
-import org.springframework.mail.SimpleMailMessage;
-import org.springframework.mail.javamail.JavaMailSender;
+import org.springframework.web.client.RestClientException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -36,29 +34,29 @@ public class PasswordResetService {
 
     private final AccountRepository accounts;
     private final PasswordResetTokenRepository tokens;
-    private final JavaMailSender mailSender;
+    private final PasswordResetEmailSender emailSender;
     private final PasswordEncoder passwordEncoder;
     private final boolean mailEnabled;
-    private final String mailHost;
     private final String mailFrom;
+    private final String mailApiKey;
     private final String appBaseUrl;
 
     public PasswordResetService(
             AccountRepository accounts,
             PasswordResetTokenRepository tokens,
-            JavaMailSender mailSender,
+            PasswordResetEmailSender emailSender,
             PasswordEncoder passwordEncoder,
             @Value("${cinepulse.mail.enabled:false}") boolean mailEnabled,
-            @Value("${cinepulse.mail.host:}") String mailHost,
             @Value("${cinepulse.mail.from:}") String mailFrom,
+            @Value("${cinepulse.mail.api-key:}") String mailApiKey,
             @Value("${cinepulse.app.base-url:http://localhost:8080}") String appBaseUrl) {
         this.accounts = accounts;
         this.tokens = tokens;
-        this.mailSender = mailSender;
+        this.emailSender = emailSender;
         this.passwordEncoder = passwordEncoder;
         this.mailEnabled = mailEnabled;
-        this.mailHost = mailHost;
         this.mailFrom = mailFrom;
+        this.mailApiKey = mailApiKey;
         this.appBaseUrl = appBaseUrl;
     }
 
@@ -84,7 +82,7 @@ public class PasswordResetService {
                     now.plusMinutes(TOKEN_LIFETIME_MINUTES)));
             try {
                 sendResetEmail(account, rawToken);
-            } catch (MailException exception) {
+            } catch (RestClientException exception) {
                 LOGGER.error("Could not deliver a password reset email.", exception);
             }
         });
@@ -107,7 +105,7 @@ public class PasswordResetService {
     }
 
     private void ensureMailConfigured() {
-        if (!mailEnabled || mailHost.isBlank() || mailFrom.isBlank() || appBaseUrl.isBlank()) {
+        if (!mailEnabled || mailFrom.isBlank() || mailApiKey.isBlank() || appBaseUrl.isBlank()) {
             throw new ResponseStatusException(
                     HttpStatus.SERVICE_UNAVAILABLE,
                     "Password recovery is not configured yet. Contact the CinePulse administrator.");
@@ -117,11 +115,7 @@ public class PasswordResetService {
     private void sendResetEmail(Account account, String rawToken) {
         String baseUrl = appBaseUrl.replaceAll("/+$", "");
         String resetUrl = baseUrl + "/#resetToken=" + rawToken;
-        SimpleMailMessage message = new SimpleMailMessage();
-        message.setFrom(mailFrom);
-        message.setTo(account.getEmail());
-        message.setSubject("Reset your CinePulse password");
-        message.setText("""
+        String text = """
                 Hello %s,
 
                 Use this secure link to choose a new CinePulse password:
@@ -129,8 +123,8 @@ public class PasswordResetService {
 
                 This link expires in %d minutes and can only be used once.
                 If you did not request a password reset, you can ignore this email.
-                """.formatted(account.getDisplayName(), resetUrl, TOKEN_LIFETIME_MINUTES));
-        mailSender.send(message);
+                """.formatted(account.getDisplayName(), resetUrl, TOKEN_LIFETIME_MINUTES);
+        emailSender.send(mailFrom, account.getEmail(), "Reset your CinePulse password", text);
     }
 
     private static String hashToken(String token) {
