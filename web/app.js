@@ -973,6 +973,78 @@ document.addEventListener("keydown", (event) => {
     }
 });
 
+function initializeCursorEffects() {
+    const effects = document.getElementById("cursor-effects");
+    const cursor = document.getElementById("cursor-orb");
+    const finePointer = window.matchMedia("(hover: hover) and (pointer: fine)");
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    if (!finePointer.matches || reducedMotion.matches || !cursor || !effects) return;
+
+    document.documentElement.classList.add("custom-cursor-enabled");
+    let pointerX = -100;
+    let pointerY = -100;
+    let frame = 0;
+    let lastBubbleAt = 0;
+    let lastBubbleX = -100;
+    let lastBubbleY = -100;
+    const bubbleColors = ["#ff4964", "#48e0bd", "#a982ff", "#ffd166"];
+
+    document.addEventListener("pointermove", (event) => {
+        if (event.pointerType !== "mouse") return;
+        pointerX = event.clientX;
+        pointerY = event.clientY;
+        if (!frame) {
+            frame = window.requestAnimationFrame(() => {
+                cursor.style.transform = `translate3d(${pointerX}px,${pointerY}px,0) translate(-50%,-50%)`;
+                cursor.classList.add("visible");
+                frame = 0;
+            });
+        }
+
+        const distance = Math.hypot(pointerX - lastBubbleX, pointerY - lastBubbleY);
+        const now = performance.now();
+        if (distance > 8 && now - lastBubbleAt > 55) {
+            const activeBubbles = effects.querySelectorAll(".cursor-bubble");
+            if (activeBubbles.length >= 20) activeBubbles[0].remove();
+            const bubble = document.createElement("span");
+            bubble.className = "cursor-bubble";
+            bubble.style.left = `${pointerX}px`;
+            bubble.style.top = `${pointerY}px`;
+            bubble.style.setProperty("--bubble-color", bubbleColors[Math.floor(Math.random() * bubbleColors.length)]);
+            bubble.style.setProperty("--bubble-size", `${7 + Math.random() * 9}px`);
+            bubble.style.setProperty("--bubble-drift", `${(Math.random() - 0.5) * 44}px`);
+            bubble.addEventListener("animationend", () => bubble.remove(), { once: true });
+            effects.append(bubble);
+            lastBubbleAt = now;
+            lastBubbleX = pointerX;
+            lastBubbleY = pointerY;
+        }
+
+        const hero = event.target instanceof Element ? event.target.closest(".hero") : null;
+        if (hero) {
+            const bounds = hero.getBoundingClientRect();
+            hero.style.setProperty("--pointer-x", `${event.clientX - bounds.left}px`);
+            hero.style.setProperty("--pointer-y", `${event.clientY - bounds.top}px`);
+        }
+    });
+
+    document.addEventListener("pointerover", (event) => {
+        if (event.pointerType !== "mouse" || !(event.target instanceof Element)) return;
+        cursor.classList.toggle("hovering", Boolean(event.target.closest("a, button, input, textarea, select, [role='button']")));
+    });
+    document.addEventListener("pointerdown", (event) => {
+        if (event.pointerType === "mouse") cursor.classList.add("pressed");
+    });
+    document.addEventListener("pointerup", () => cursor.classList.remove("pressed"));
+    document.addEventListener("pointerout", (event) => {
+        if (event.pointerType === "mouse" && !event.relatedTarget) {
+            cursor.classList.remove("visible", "hovering", "pressed");
+        }
+    });
+}
+
+initializeCursorEffects();
+
 async function initialize() {
     try {
         await refreshCsrfToken();
