@@ -1,12 +1,82 @@
-# CinePulse
+# 🎬 CinePulse
 
-CinePulse is a local OTT starter app with viewer and admin accounts, a searchable movie catalog, favorites, premium previews, and optional Razorpay checkout.
+### Discover stories. Save favorites. Preview premium films.
+
+CinePulse is a movie-streaming **demonstration project** with viewer and admin accounts, a searchable catalog, favorites, premium previews, and optional Razorpay checkout.
+
+![Java 21](https://img.shields.io/badge/Java-21-ED8B00?logo=openjdk&logoColor=white)
+![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.4.5-6DB33F?logo=springboot&logoColor=white)
+![Frontend](https://img.shields.io/badge/Frontend-HTML%20%7C%20CSS%20%7C%20JavaScript-E34F26?logo=html5&logoColor=white)
+![Database](https://img.shields.io/badge/Database-MySQL%20%7C%20TiDB-4479A1?logo=mysql&logoColor=white)
+
+> [!IMPORTANT]
+> This is a learning/demo project, not a commercial streaming service. Use only video and artwork you have permission to publish. Premium access in the app demonstrates subscription gating; it does not provide DRM or content licensing.
+
+## ✨ Highlights
+
+- 🎞️ Browse and search a curated movie catalog.
+- ⭐ Save favorites and manage your viewer profile.
+- 🔐 Register, sign in, update passwords, and request email password-reset links.
+- 👑 Explore premium previews with subscription access controls.
+- 🛠️ Manage movies and viewer accounts with the admin studio.
+- 💳 Optionally configure Razorpay checkout.
+- 🖥️ Run the separate Java Swing desktop demo.
+
+## 📚 On this page
+
+- [Tech stack](#tech-stack)
+- [Project structure](#project-structure)
+- [Run locally](#run-locally)
+- [Deploy a free demo](#deploy-a-free-demo)
+- [Email password recovery](#email-password-recovery)
+- [Accounts and features](#accounts-and-features)
+- [Optional Razorpay payments](#optional-razorpay-payments)
+- [Troubleshooting](#troubleshooting)
+- [Sample movies and limitations](#sample-movies-and-production-limitations)
+- [Desktop demo](#desktop-demo)
+
+## Tech stack
+
+| Area | Technologies |
+| --- | --- |
+| Frontend | HTML5, CSS3, JavaScript |
+| Backend | Java 21, Spring Boot 3.4.5, Spring MVC, Spring Security |
+| Database | Local MySQL or MySQL-compatible TiDB Cloud Starter; Spring Data JPA/Hibernate |
+| Build and testing | Maven Wrapper, JUnit 5, Mockito |
+| Email recovery | Brevo HTTPS API |
+| Payments | Razorpay Checkout API |
+| Deployment | Docker, Render Web Service |
+| Desktop demo | Java 21, Java Swing |
+
+## Project structure
+
+```text
+CinePulse/
+|-- web/
+|   |-- index.html       # Frontend page structure
+|   |-- styles.css       # Frontend styling and animations
+|   `-- app.js           # Frontend API calls and UI behavior
+|-- src/
+|   |-- com/cinepulse/web/         # Spring Boot website/backend
+|   |   |-- api/                  # REST controllers and DTOs
+|   |   |-- config/               # Security and startup configuration
+|   |   |-- domain/               # JPA database entities
+|   |   |-- repository/           # Database repositories
+|   |   `-- service/              # Movies, payments, playback, and reset email
+|   |-- com/cinepulse/            # Separate Java desktop demo
+|   `-- test/java/                # JUnit and Mockito tests
+|-- pom.xml              # Maven dependencies and build configuration
+|-- Dockerfile           # Production container build
+|-- run.bat              # Starts the website locally on Windows
+`-- run-desktop.bat      # Starts the separate Swing desktop demo
+```
 
 ## How the parts fit together
 
-- **MySQL** stores accounts, movies, favorites, preview usage, and subscription orders.
-- **Spring Boot** is the backend. It serves the API and the website.
-- **The browser frontend** is served by Spring Boot from the `web` folder.
+- **HTML, CSS, and JavaScript** implement the browser frontend.
+- **Java and Spring Boot** implement the backend REST API and serve the frontend.
+- **Spring Data JPA/Hibernate** connects the backend to MySQL or TiDB.
+- **TiDB Cloud or local MySQL** stores accounts, movies, favorites, preview usage, and subscription orders.
 
 You do **not** open `web\index.html` directly, and you do **not** start a separate frontend server. Start MySQL first, then start CinePulse, then visit the local website.
 
@@ -19,7 +89,9 @@ You do **not** open `web\index.html` directly, and you do **not** start a separa
 
 You do not need to install Maven separately; this project includes `mvnw.cmd`.
 
-## 1. Install and start MySQL Server
+## Run locally
+
+### 1. Install and start MySQL Server
 
 If MySQL is not installed yet:
 
@@ -50,7 +122,7 @@ Test-NetConnection 127.0.0.1 -Port 3306
 
 Look for `TcpTestSucceeded : True`. If `Get-Service *mysql*` returns no service, install MySQL Server first.
 
-## 2. Configure CinePulse
+### 2. Configure CinePulse
 
 Open PowerShell in the project root:
 
@@ -58,7 +130,10 @@ Open PowerShell in the project root:
 Set-Location "C:\path\to\CinePulse"
 ```
 
-Set the connection details. Replace the placeholders with your local MySQL settings. Never commit actual passwords, API keys, or production database values to this repository.
+Set the connection details. Replace the placeholders with your local MySQL settings.
+
+> [!WARNING]
+> Never commit real passwords, API keys, database hosts, or production credentials. Keep deployment secrets in Render's Environment settings and local secrets in your own shell environment.
 
 ```powershell
 $env:CINEPULSE_DB_URL = "jdbc:mysql://localhost:3306/cinepulse?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC"
@@ -77,7 +152,7 @@ Type only the commands inside each code block. Do not type the Markdown fence li
 
 These environment variables apply to this PowerShell window. Keep using the same window to launch the app. The initial admin is created only if that email is not already in the database; changing these variables later does not reset an existing admin's password.
 
-## 3. Start the backend and website
+### 3. Start the backend and website
 
 In the same PowerShell window, run:
 
@@ -91,7 +166,7 @@ If the startup command exits with an error, the website will not be available. R
 
 To stop CinePulse, press **Ctrl+C** in the PowerShell window. MySQL can keep running as a Windows service.
 
-## Free demo deployment with Render and TiDB Cloud
+## Deploy a free demo
 
 The GitHub repository stores source code; it does not run the backend. For a no-cost demo, Render can host the web app on its Free instance and TiDB Cloud Starter can provide a MySQL-compatible database within its free quota. Free hosting has limits: Render sleeps after 15 minutes without traffic and can take about a minute to wake; TiDB Cloud Starter restricts usage when its free quota is reached. This setup is for demos, not production.
 
@@ -99,7 +174,7 @@ The root `Dockerfile` builds and runs the Spring Boot app on Java 21. In Render,
 
 Create a **MySQL-compatible TiDB Cloud Starter** instance (not its PostgreSQL-compatible preview), then create a database named `cinepulse`. From the TiDB Cloud **Connect** dialog, copy the host, port, username, and generated password. Keep those credentials private.
 
-In the Render service's **Environment** settings, add these placeholders, replacing them in Render with your own private values. Do not commit real database hosts, usernames, passwords, or admin credentials:
+In the Render service's **Environment** settings, add these placeholders and replace them there with your own private values:
 
 ```text
 PORT=10000
@@ -143,7 +218,7 @@ Save and redeploy after adding the variables. Do not use SMTP host, port, userna
 - Use only video streams, posters, and backdrops you have permission to publish and stream. Latest-release shelves sort by release year.
 - The default price is ₹199 for 30 days. To change it, set `CINEPULSE_SUBSCRIPTION_PRICE_PAISE` before starting; for example, `29900` means ₹299.
 
-## Razorpay payments (optional)
+## Optional Razorpay payments
 
 The app can start without Razorpay credentials, but checkout will remain unavailable. To enable real checkout, set your own Razorpay API keys in the same PowerShell window before starting CinePulse:
 
@@ -171,7 +246,7 @@ The starter catalog includes open Blender Foundation films and CC BY 3.0 archiva
 
 This project is a local starter app, not production DRM or piracy protection. A commercial streaming service also needs licensed content, a hardened deployment, a managed streaming/CDN and DRM solution, payment-webhook reconciliation, monitoring, backups, and privacy/legal review.
 
-## Original Java desktop demo
+## Desktop demo
 
 The earlier Swing demo is separate from the website and can be started on Windows with:
 
